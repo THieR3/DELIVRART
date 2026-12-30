@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikLive Delivery Manager - Gestion Live TikTok & WhatsApp</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js pour les statistiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        tikCyan: '#25F4EE',
+                        tikPink: '#FE2C55',
+                        tikDark: '#0F172A',
+                        tikCard: '#1E293B',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Scrollbar personnalisée */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .tiktok-btn-shadow {
+            box-shadow: -2px 0 0 #25F4EE, 2px 0 0 #FE2C55;
+        }
+        .tiktok-btn-shadow:hover {
+            box-shadow: -3px 0 0 #25F4EE, 3px 0 0 #FE2C55;
+            transform: translateY(-1px);
+        }
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(254, 44, 85, 0.45); }
+            50% { box-shadow: 0 0 0 6px rgba(254, 44, 85, 0); }
+        }
+        .urgent-pulse {
+            animation: pulse-border 2s infinite;
+        }
+        /* Menu déroulant hybride */
+        .combobox-dropdown {
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex bg-slate-50 text-slate-900">
+
+    <!-- SIDEBAR FIXE PC (lg+) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-slate-900 text-white z-40 border-r border-slate-800 shadow-xl">
+        <!-- Logo -->
+        <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center relative overflow-hidden shrink-0">
+                <i class="fa-brands fa-tiktok text-xl text-white z-10"></i>
+                <div class="absolute -left-1 -top-1 w-4 h-4 bg-tikCyan rounded-full opacity-60 blur-sm"></div>
+                <div class="absolute -right-1 -bottom-1 w-4 h-4 bg-tikPink rounded-full opacity-60 blur-sm"></div>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-lg leading-tight tracking-tight">TikLive <span class="text-tikCyan">Delivery</span></h1>
+                <p class="text-[11px] text-slate-400">Live TikTok & WhatsApp</p>
+            </div>
+        </div>
+
+        <!-- Navigation Sidebar -->
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('live')" id="snav-live" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                <i class="fa-solid fa-bolt text-tikPink w-5 text-center"></i>
+                <span>Mode Live Express</span>
+            </button>
+            <button onclick="switchTab('dashboard')" id="snav-dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                <span>Tableau de bord</span>
+            </button>
+            <button onclick="switchTab('orders')" id="snav-orders" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                <span class="flex items-center gap-3">
+                    <i class="fa-solid fa-boxes-stacked w-5 text-center"></i>
+                    <span>Commandes</span>
+                </span>
+                <span id="sbadge-due" class="hidden px-2 py-0.5 text-[10px] font-bold bg-tikPink text-white rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('settings')" id="snav-settings" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+                <i class="fa-brands fa-whatsapp w-5 text-center text-emerald-400"></i>
+                <span>Modèle & Listes</span>
+            </button>
+        </nav>
+
+        <!-- Actions bas de sidebar -->
+        <div class="p-4 border-t border-slate-800 space-y-2.5">
+            <button onclick="openQueueModal()" class="w-full flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 px-4 rounded-xl text-sm font-bold transition-all shadow-lg shadow-emerald-500/20">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+                <span>Envoi groupé</span>
+                <span id="sbadge-queue" class="bg-white/25 text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="openOrderModal()" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-900 tiktok-btn-shadow py-2.5 px-4 rounded-xl text-sm font-bold transition-all">
+                <i class="fa-solid fa-plus text-tikPink"></i>
+                <span>Nouvelle commande</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- CONTENEUR PRINCIPAL -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-0">
+
+        <!-- TOPBAR MOBILE / TABLETTE -->
+        <header class="lg:hidden bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-md">
+            <div class="px-4 h-14 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center relative overflow-hidden">
+                        <i class="fa-brands fa-tiktok text-base text-white z-10"></i>
+                        <div class="absolute -left-1 -top-1 w-3 h-3 bg-tikCyan rounded-full opacity-60 blur-xs"></div>
+                        <div class="absolute -right-1 -bottom-1 w-3 h-3 bg-tikPink rounded-full opacity-60 blur-xs"></div>
+                    </div>
+                    <span class="font-extrabold text-base tracking-tight">TikLive <span class="text-tikCyan">Delivery</span></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openQueueModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span id="mbadge-queue" class="bg-white/25 px-1.5 rounded-full text-[10px]">0</span>
+                    </button>
+                    <button onclick="openOrderModal()" class="bg-white text-slate-900 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-plus text-tikPink"></i> Ajout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ZONE DE CONTENU -->
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+
+            <!-- Bannière d'urgence (Livreurs à contacter aujourd'hui / retard) -->
+            <div id="due-banner" class="hidden mb-6 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-tikPink/40 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-tikPink/20 text-tikPink flex items-center justify-center text-xl shrink-0 urgent-pulse">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm sm:text-base" id="due-banner-title">Livreurs à contacter aujourd'hui !</h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Enchaînez tous vos messages WhatsApp sans API en quelques clics.</p>
+                    </div>
+                </div>
+                <button onclick="openQueueModal()" class="w-full sm:w-auto shrink-0 bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md">
+                    <i class="fa-brands fa-whatsapp text-base"></i> Lancer la file d'envoi
+                </button>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- ONGLET 1 : MODE LIVE EXPRESS (SAISIE RAPIDE) -->
+            <!-- ========================================== -->
+            <section id="tab-live" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-100 text-tikPink text-xs font-bold mb-1">
+                            <span class="w-2 h-2 rounded-full bg-tikPink animate-ping"></span> MODE LIVE EXPRESS
+                        </div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">Saisie ultra-rapide pendant le Live</h2>
+                        <p class="text-sm text-slate-500">Le livreur et la date restent mémorisés après chaque ajout pour enchaîner en moins de 5 secondes.</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-sm self-start sm:self-auto">
+                        <span class="text-xs text-slate-500 font-medium">Ajoutées aujourd'hui :</span>
+                        <span id="live-today-counter" class="text-base font-extrabold text-tikPink">0</span>
+                    </div>
+                </div>
+
+                <form id="live-form" onsubmit="handleLiveSubmit(event)" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                        <!-- Pseudo / Client -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Client / @Pseudo TikTok *</label>
+                            <input type="text" id="l-client" required placeholder="Ex: @salma_casa ou Salma" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-tikPink/30 focus:bg-white">
+                        </div>
+
+                        <!-- Téléphone client -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Téléphone client *</label>
+                            <input type="tel" id="l-tel-client" required placeholder="Ex: 06 12 34 56 78" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-tikPink/30 focus:bg-white">
+                        </div>
+
+                        <!-- COMBOBOX ARTICLE (Live) -->
+                        <div class="relative">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-slate-700">Article / Produit *</label>
+                                <button type="button" onclick="quickSaveArticleFrom('l')" class="text-[11px] font-semibold text-tikPink hover:underline">+ Sauver cet article</button>
+                            </div>
+                            <div class="relative flex">
+                                <input type="text" id="l-produits" required autocomplete="off" placeholder="Taper ou cliquer la flèche..." class="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-tikPink/30 focus:bg-white">
+                                <button type="button" onclick="toggleCombo('l-articles-dd')" class="absolute right-0 inset-y-0 px-3.5 text-slate-500 hover:text-slate-900 flex items-center justify-center rounded-r-xl">
+                                    <i class="fa-solid fa-chevron-down text-sm"></i>
+                                </button>
+                            </div>
+                            <div id="l-articles-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl max-h-52 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                        </div>
+
+                        <!-- Prix + Livraison -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Prix (<span class="currency-label">DH</span>) *</label>
+                                <input type="number" id="l-prix" required min="0" step="0.5" placeholder="250" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold focus:outline-none focus:ring-2 focus:ring-tikPink/30 focus:bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Livraison (<span class="currency-label">DH</span>)</label>
+                                <input type="number" id="l-livraison" value="35" min="0" step="0.5" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-tikPink/30 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <!-- COMBOBOX VILLE (Live) -->
+                        <div class="relative">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-slate-700">Ville / Adresse *</label>
+                                <button type="button" onclick="quickSaveCityFrom('l')" class="text-[11px] font-semibold text-cyan-600 hover:underline">+ Sauver la ville</button>
+                            </div>
+                            <div class="relative flex">
+                                <input type="text" id="l-adresse" required autocomplete="off" placeholder="Ex: Casablanca, Maârif..." class="w-full pl-4 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:bg-white">
+                                <button type="button" onclick="toggleCombo('l-cities-dd')" class="absolute right-0 inset-y-0 px-3.5 text-slate-500 hover:text-slate-900 flex items-center justify-center rounded-r-xl">
+                                    <i class="fa-solid fa-chevron-down text-sm"></i>
+                                </button>
+                            </div>
+                            <div id="l-cities-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl max-h-52 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                        </div>
+
+                        <!-- Date de contact livreur (mémorisée) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Date contact livreur <span class="text-emerald-600 font-normal">(mémorisée)</span></label>
+                            <input type="date" id="l-date-contact" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:bg-white">
+                        </div>
+
+                        <!-- COMBOBOX LIVREUR (Live - mémorisé) -->
+                        <div class="relative">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-slate-700">Livreur * <span class="text-emerald-600 font-normal">(mémorisé)</span></label>
+                                <button type="button" onclick="quickSaveDriverFrom('l')" class="text-[11px] font-semibold text-emerald-600 hover:underline">+ Sauver ce livreur</button>
+                            </div>
+                            <div class="relative flex">
+                                <input type="text" id="l-livreur" required autocomplete="off" placeholder="Taper ou cliquer la flèche..." class="w-full pl-4 pr-11 py-3 bg-emerald-50/40 border border-emerald-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:bg-white">
+                                <button type="button" onclick="toggleCombo('l-drivers-dd')" class="absolute right-0 inset-y-0 px-3.5 text-emerald-700 hover:text-emerald-900 flex items-center justify-center rounded-r-xl">
+                                    <i class="fa-solid fa-chevron-down text-sm"></i>
+                                </button>
+                            </div>
+                            <div id="l-drivers-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl max-h-52 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                        </div>
+
+                        <!-- WhatsApp Livreur (mémorisé) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp livreur * <span class="text-emerald-600 font-normal">(mémorisé)</span></label>
+                            <input type="tel" id="l-tel-livreur" required placeholder="Ex: +212660112233" class="w-full px-4 py-3 bg-emerald-50/40 border border-emerald-200 rounded-xl text-base font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Bouton principal d'enchaînement -->
+                    <div class="pt-3 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white tiktok-btn-shadow py-4 px-6 rounded-2xl text-base font-extrabold flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                            <i class="fa-solid fa-plus-circle text-tikCyan text-lg"></i>
+                            <span>+ Ajouter & Suivant</span>
+                        </button>
+                        <button type="button" onclick="clearLiveClientFields()" class="sm:w-auto py-4 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-sm font-bold transition-all">
+                            Effacer client
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Aperçu des 3 dernières commandes saisies pendant le live -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-slate-800">Dernières commandes ajoutées</h3>
+                        <button onclick="switchTab('orders')" class="text-xs font-bold text-tikPink hover:underline">Gérer toutes →</button>
+                    </div>
+                    <div id="live-recent-list" class="divide-y divide-slate-100"></div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- ONGLET 2 : TABLEAU DE BORD & STATISTIQUES  -->
+            <!-- ========================================== -->
+            <section id="tab-dashboard" class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">Tableau de bord des ventes</h2>
+                        <p class="text-sm text-slate-500">Suivi en temps réel de vos performances Live TikTok et livraisons.</p>
+                    </div>
+                    <button onclick="exportToCSV()" class="self-start sm:self-auto bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm transition-all">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i> Exporter CSV
+                    </button>
+                </div>
+
+                <!-- Cartes KPI (1 col mobile, 2 cols tablette, 4 cols PC) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Commandes</span>
+                            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-slate-900" id="kpi-total-orders">0</div>
+                        <div class="mt-2 text-xs text-slate-500">
+                            <span id="kpi-avg-cart" class="font-bold text-slate-700">0 DH</span> panier moyen
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-tikCyan/10 rounded-bl-full -mr-4 -mt-4"></div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Chiffre d'affaires</span>
+                            <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                                <i class="fa-solid fa-coins"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-slate-900" id="kpi-total-revenue">0 <span class="text-lg font-bold text-slate-400">DH</span></div>
+                        <div class="mt-2 text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> <span id="kpi-delivered-revenue">0 DH</span> encaissés
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Livrées</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i class="fa-solid fa-truck-fast"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-emerald-600" id="kpi-delivered-count">0</div>
+                        <div class="mt-2 text-xs text-slate-500 flex items-center gap-2">
+                            <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div id="kpi-delivery-rate-bar" class="bg-emerald-500 h-full rounded-full transition-all" style="width: 0%"></div>
+                            </div>
+                            <span id="kpi-delivery-rate" class="font-bold text-slate-700">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-tikPink/10 rounded-bl-full -mr-4 -mt-4"></div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">À contacter</span>
+                            <div class="w-9 h-9 rounded-xl bg-rose-50 text-tikPink flex items-center justify-center">
+                                <i class="fa-brands fa-whatsapp text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-tikPink" id="kpi-pending-count">0</div>
+                        <div class="mt-2 text-xs text-slate-500">
+                            Dont <span id="kpi-due-today" class="font-bold text-rose-600">0</span> aujourd'hui / retard
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphiques -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800">Ventes par jour de contact (<span class="currency-label">DH</span>)</h3>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800">Statuts des livraisons</h3>
+                        </div>
+                        <div class="relative h-64 w-full flex items-center justify-center">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rappels prioritaires -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Rappels livreurs prioritaires</h3>
+                            <p class="text-xs text-slate-500">À contacter aujourd'hui ou en retard.</p>
+                        </div>
+                        <button onclick="switchTab('orders')" class="text-xs sm:text-sm font-bold text-tikPink hover:underline">Voir tout →</button>
+                    </div>
+                    <div id="urgent-list-container" class="divide-y divide-slate-100"></div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- ONGLET 3 : COMMANDES & LIVRAISONS          -->
+            <!-- ========================================== -->
+            <section id="tab-orders" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">Commandes & Livraisons</h2>
+                        <p class="text-sm text-slate-500">Filtrez, modifiez et relancez vos livreurs sur WhatsApp.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportToCSV()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-csv text-emerald-600"></i> CSV
+                        </button>
+                        <button onclick="openQueueModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm">
+                            <i class="fa-brands fa-whatsapp"></i> Envoi groupé
+                        </button>
+                        <button onclick="openOrderModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-plus text-tikCyan"></i> Ajouter
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtres et recherche -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                    <div class="flex flex-wrap gap-1.5" id="status-filters">
+                        <button onclick="setFilter('Toutes')" data-filter="Toutes" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-900 text-white">Toutes</button>
+                        <button onclick="setFilter('À contacter')" data-filter="À contacter" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">À contacter</button>
+                        <button onclick="setFilter('En attente')" data-filter="En attente" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">En attente</button>
+                        <button onclick="setFilter('En cours')" data-filter="En cours" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">En cours</button>
+                        <button onclick="setFilter('Livrée')" data-filter="Livrée" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">Livrée</button>
+                        <button onclick="setFilter('Annulée')" data-filter="Annulée" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">Annulée</button>
+                    </div>
+                    <div class="relative w-full lg:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="search-input" oninput="renderOrders()" placeholder="Client, ville, produit, livreur..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+                    </div>
+                </div>
+
+                <!-- VUE TABLEAU (PC lg+) -->
+                <div class="hidden lg:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-4">Client & Ville</th>
+                                    <th class="py-3.5 px-4">Produit(s) & Montant</th>
+                                    <th class="py-3.5 px-4">Livreur & Contact</th>
+                                    <th class="py-3.5 px-4">Date de contact</th>
+                                    <th class="py-3.5 px-4">Statut</th>
+                                    <th class="py-3.5 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- VUE CARTES (Mobile 1 col / Tablette 2 cols) -->
+                <div id="orders-cards-grid" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                <!-- État vide -->
+                <div id="orders-empty-state" class="hidden bg-white rounded-2xl border border-slate-200/80 py-14 text-center px-4">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                        <i class="fa-solid fa-box-open"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-700">Aucune commande trouvée</h3>
+                    <p class="text-sm text-slate-500 mt-1">Ajoutez une commande via le Mode Live Express ou modifiez vos filtres.</p>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- ONGLET 4 : MODÈLE WHATSAPP & LISTES        -->
+            <!-- ========================================== -->
+            <section id="tab-settings" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">Modèle & Listes pré-enregistrées</h2>
+                        <p class="text-sm text-slate-500">Gérez vos articles, livreurs, villes et votre message WhatsApp automatique.</p>
+                    </div>
+                </div>
+
+                <!-- Gestion des 3 listes pré-enregistrées (Articles, Livreurs, Villes) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <!-- Liste 1: Articles -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-tags text-tikPink"></i> Articles pré-enregistrés
+                        </h3>
+                        <form onsubmit="addSavedArticle(event)" class="flex gap-2 mb-3">
+                            <input type="text" id="new-art-name" required placeholder="Nom article..." class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                            <input type="number" id="new-art-price" required min="0" placeholder="Prix" class="w-20 px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                            <button type="submit" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800"><i class="fa-solid fa-plus"></i></button>
+                        </form>
+                        <ul id="saved-articles-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs flex-1"></ul>
+                    </div>
+
+                    <!-- Liste 2: Livreurs -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+                        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-motorcycle text-emerald-500"></i> Livreurs favoris
+                        </h3>
+                        <form onsubmit="addSavedDriver(event)" class="space-y-2 mb-3">
+                            <div class="flex gap-2">
+                                <input type="text" id="new-drv-name" required placeholder="Nom livreur..." class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                                <button type="submit" class="px-3 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <input type="tel" id="new-drv-phone" required placeholder="WhatsApp (+2126...)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                        </form>
+                        <ul id="saved-drivers-list" class="space-y-1.5 max-h-44 overflow-y-auto text-xs flex-1"></ul>
+                    </div>
+
+                    <!-- Liste 3: Villes -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col md:col-span-2 xl:col-span-1">
+                        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-cyan-600"></i> Villes pré-enregistrées
+                        </h3>
+                        <form onsubmit="addSavedCity(event)" class="flex gap-2 mb-3">
+                            <input type="text" id="new-city-name" required placeholder="Ex: Oujda, Meknès..." class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                            <button type="submit" class="px-3 py-2 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-700"><i class="fa-solid fa-plus"></i></button>
+                        </form>
+                        <ul id="saved-cities-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs flex-1"></ul>
+                    </div>
+                </div>
+
+                <!-- Modèle WhatsApp + Aperçu -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-emerald-500 text-xl"></i> Modèle de message livreur
+                            </h3>
+                            <button onclick="resetTemplate()" class="text-xs text-slate-500 hover:text-slate-800 underline">Réinitialiser</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="insertVar('{livreur}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{livreur}</button>
+                            <button type="button" onclick="insertVar('{client}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{client}</button>
+                            <button type="button" onclick="insertVar('{tel_client}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{tel_client}</button>
+                            <button type="button" onclick="insertVar('{adresse}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{adresse}</button>
+                            <button type="button" onclick="insertVar('{produits}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{produits}</button>
+                            <button type="button" onclick="insertVar('{total}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{total}</button>
+                            <button type="button" onclick="insertVar('{notes}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-mono">{notes}</button>
+                        </div>
+                        <textarea id="wa-template-input" rows="8" oninput="updateTemplatePreview()" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"></textarea>
+                        <div class="flex items-center justify-between pt-1">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-semibold text-slate-600">Devise :</label>
+                                <input type="text" id="currency-input" value="DH" onchange="saveSettings()" class="w-20 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-center">
+                            </div>
+                            <button onclick="saveSettings()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i> Enregistrer
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#E5DDD5] rounded-2xl p-6 border border-slate-200 shadow-inner flex flex-col">
+                        <div class="bg-[#075E54] text-white -mx-6 -mt-6 mb-5 px-5 py-3 rounded-t-2xl flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center"><i class="fa-solid fa-motorcycle"></i></div>
+                            <div>
+                                <div class="font-bold text-sm">Aperçu WhatsApp (Livreur)</div>
+                                <div class="text-[11px] text-emerald-100">En ligne</div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl rounded-tl-none p-4 shadow-sm max-w-[95%] self-start text-sm text-slate-800 whitespace-pre-wrap leading-relaxed" id="wa-template-preview"></div>
+                    </div>
+                </div>
+
+                <!-- Zone de réinitialisation des données -->
+                <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Gestion des données de démonstration
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Videz les commandes d'exemple pour démarrer à zéro ou restaurez la démo.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openConfirmModal('clear')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition-all">
+                            <i class="fa-solid fa-trash-can"></i> Vider les commandes
+                        </button>
+                        <button onclick="openConfirmModal('restore')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-rotate-left"></i> Restaurer la démo
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- BARRE DE NAVIGATION FIXE EN BAS (Mobile / Tablette) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_15px_rgba(0,0,0,0.06)] z-40 px-2 py-1.5 flex items-center justify-around">
+        <button onclick="switchTab('live')" id="bnav-live" class="flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-500">
+            <i class="fa-solid fa-bolt text-lg text-tikPink"></i>
+            <span class="text-[10px] font-bold">Live</span>
+        </button>
+        <button onclick="switchTab('dashboard')" id="bnav-dashboard" class="flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-900 bg-slate-100">
+            <i class="fa-solid fa-chart-pie text-lg"></i>
+            <span class="text-[10px] font-bold">Stats</span>
+        </button>
+        <button onclick="switchTab('orders')" id="bnav-orders" class="flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-500 relative">
+            <i class="fa-solid fa-boxes-stacked text-lg"></i>
+            <span class="text-[10px] font-bold">Commandes</span>
+            <span id="bbadge-due" class="hidden absolute top-0.5 right-4 px-1.5 py-0.2 bg-tikPink text-white text-[9px] font-bold rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('settings')" id="bnav-settings" class="flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-500">
+            <i class="fa-brands fa-whatsapp text-lg text-emerald-600"></i>
+            <span class="text-[10px] font-bold">Listes</span>
+        </button>
+    </nav>
+
+    <!-- MODALE : AJOUT / MODIFICATION DE COMMANDE (Avec Combobox hybrides) -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-100 flex items-center justify-between z-20">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2" id="modal-title">
+                    <i class="fa-solid fa-circle-plus text-tikPink"></i> Nouvelle commande
+                </h3>
+                <button onclick="closeOrderModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <form id="order-form" onsubmit="handleOrderSubmit(event)" class="p-6 space-y-5">
+                <input type="hidden" id="order-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nom du client *</label>
+                        <input type="text" id="f-client" required placeholder="Ex: Salma Bennani" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tikPink/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Téléphone client *</label>
+                        <input type="tel" id="f-tel-client" required placeholder="Ex: 06 12 34 56 78" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tikPink/30">
+                    </div>
+
+                    <!-- COMBOBOX VILLE (Modale) -->
+                    <div class="sm:col-span-2 relative">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ville / Adresse de livraison *</label>
+                        <div class="relative flex">
+                            <input type="text" id="f-adresse" required autocomplete="off" placeholder="Taper ou choisir une ville..." class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30">
+                            <button type="button" onclick="toggleCombo('f-cities-dd')" class="absolute right-0 inset-y-0 px-3 text-slate-500 hover:text-slate-900">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+                        <div id="f-cities-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl max-h-44 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                    </div>
+
+                    <!-- COMBOBOX ARTICLE (Modale) -->
+                    <div class="sm:col-span-2 relative">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Produit(s) / Article *</label>
+                        <div class="relative flex">
+                            <input type="text" id="f-produits" required autocomplete="off" placeholder="Taper ou choisir un article..." class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tikPink/30">
+                            <button type="button" onclick="toggleCombo('f-articles-dd')" class="absolute right-0 inset-y-0 px-3 text-slate-500 hover:text-slate-900">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+                        <div id="f-articles-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl max-h-44 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Prix produits (<span class="currency-label">DH</span>) *</label>
+                        <input type="number" id="f-prix" required min="0" step="0.5" placeholder="350" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tikPink/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Frais de livraison (<span class="currency-label">DH</span>)</label>
+                        <input type="number" id="f-livraison" value="35" min="0" step="0.5" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-tikPink/30">
+                    </div>
+
+                    <!-- COMBOBOX LIVREUR (Modale) -->
+                    <div class="relative">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nom du livreur *</label>
+                        <div class="relative flex">
+                            <input type="text" id="f-livreur" required autocomplete="off" placeholder="Taper ou choisir..." class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                            <button type="button" onclick="toggleCombo('f-drivers-dd')" class="absolute right-0 inset-y-0 px-3 text-slate-500 hover:text-slate-900">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+                        <div id="f-drivers-dd" class="combobox-dropdown hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl max-h-44 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp livreur *</label>
+                        <input type="tel" id="f-tel-livreur" required placeholder="Ex: +212660112233" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Date contact livreur *</label>
+                        <input type="date" id="f-date-contact" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Heure souhaitée</label>
+                        <input type="time" id="f-heure-contact" value="10:00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Statut</label>
+                        <select id="f-statut" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none">
+                            <option value="À contacter">À contacter</option>
+                            <option value="En attente">En attente</option>
+                            <option value="En cours">En cours</option>
+                            <option value="Livrée">Livrée</option>
+                            <option value="Annulée">Annulée</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Notes</label>
+                        <input type="text" id="f-notes" placeholder="Ex: Appeler 30min avant..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Annuler</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 tiktok-btn-shadow">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE : ENVOI GROUPÉ WHATSAPP -->
+    <div id="queue-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-emerald-600 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-lg flex items-center gap-2"><i class="fa-brands fa-whatsapp text-2xl"></i> File d'envoi semi-automatique</h3>
+                    <p class="text-xs text-emerald-100">Enchaînez vos relances WhatsApp sans API en un clic par livreur.</p>
+                </div>
+                <button onclick="closeQueueModal()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6" id="queue-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION PERSONNALISÉE (Sans confirm/alert natifs) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+            <div id="confirm-icon" class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 id="confirm-title" class="font-extrabold text-lg text-slate-900">Confirmer l'action</h3>
+                <p id="confirm-desc" class="text-sm text-slate-500 mt-1">Êtes-vous sûr de vouloir continuer ?</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Annuler</button>
+                <button id="confirm-action-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="fixed bottom-20 lg:bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
+        <i class="fa-solid fa-circle-check text-tikCyan"></i>
+        <span id="toast-msg">Action effectuée</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & CLÉS LOCALSTORAGE
+        // ==========================================
+        const DEFAULT_TEMPLATE = `Bonjour *{livreur}* 👋,
+
+Nouveau colis à livrer (Commande Live TikTok) :
+
+👤 *Client* : {client}
+📞 *Tél Client* : {tel_client}
+📍 *Adresse* : {adresse}
+📦 *Colis* : {produits}
+💰 *Montant à encaisser* : *{total}*
+📝 *Notes* : {notes}
+
+Merci de me confirmer dès que vous prenez en charge la livraison ! 🚚`;
+
+        const STORAGE_ORDERS = 'tiklive_orders_v2';
+        const STORAGE_SETTINGS = 'tiklive_settings_v2';
+        const STORAGE_ARTICLES = 'tiklive_articles_v2';
+        const STORAGE_DRIVERS = 'tiklive_drivers_v2';
+        const STORAGE_CITIES = 'tiklive_cities_v2';
+
+        let orders = [];
+        let savedArticles = [];
+        let savedDrivers = [];
+        let savedCities = [];
+        let settings = { currency: 'DH', waTemplate: DEFAULT_TEMPLATE };
+        let currentFilter = 'Toutes';
+        let salesChartInstance = null;
+        let statusChartInstance = null;
+        let pendingConfirmAction = null;
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function addDaysStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Données par défaut réalistes (Maroc)
+        function getDefaultArticles() {
+            return [
+                { name: 'Ensemble Satin Luxe', price: 240 },
+                { name: 'Abaya Noir Brodé', price: 380 },
+                { name: 'Sac Cuir Camel', price: 290 },
+                { name: 'Pack Sérum Vitamine C', price: 190 },
+                { name: 'Hijab Soie de Médine', price: 80 }
+            ];
+        }
+
+        function getDefaultDrivers() {
+            return [
+                { name: 'Karim Express', phone: '+212660112233' },
+                { name: 'Youssef Moto', phone: '+212655443322' },
+                { name: 'Amine Livraison', phone: '+212622334455' },
+                { name: 'Omar Delivery', phone: '+212611223344' }
+            ];
+        }
+
+        function getDefaultCities() {
+            return ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir'];
+        }
+
+        function getDemoOrders() {
+            return [
+                {
+                    id: 'ord_1',
+                    client: 'Salma Bennani',
+                    telClient: '0661234567',
+                    adresse: 'Casablanca, Maârif, Bd Bir Anzarane Imm 42',
+                    produits: '2x Ensemble Satin Luxe',
+                    prix: 480,
+                    livraison: 35,
+                    livreur: 'Karim Express',
+                    telLivreur: '+212660112233',
+                    dateContact: getTodayStr(),
+                    heureContact: '10:30',
+                    statut: 'À contacter',
+                    notes: 'Appeler 20min avant d’arriver'
+                },
+                {
+                    id: 'ord_2',
+                    client: 'Meryem El Amrani',
+                    telClient: '0677889900',
+                    adresse: 'Rabat, Agdal, Rue Oued Ziz Appt 8',
+                    produits: 'Sac Cuir Camel',
+                    prix: 290,
+                    livraison: 35,
+                    livreur: 'Youssef Moto',
+                    telLivreur: '+212655443322',
+                    dateContact: addDaysStr(-1),
+                    heureContact: '14:00',
+                    statut: 'À contacter',
+                    notes: 'Prioritaire (retard d’hier)'
+                },
+                {
+                    id: 'ord_3',
+                    client: 'Imane Tazi',
+                    telClient: '0612998877',
+                    adresse: 'Marrakech, Guéliz, Avenue Mohammed V',
+                    produits: 'Pack Sérum Vitamine C',
+                    prix: 380,
+                    livraison: 40,
+                    livreur: 'Amine Livraison',
+                    telLivreur: '+212622334455',
+                    dateContact: getTodayStr(),
+                    heureContact: '16:00',
+                    statut: 'En cours',
+                    notes: 'Livreur déjà contacté'
+                },
+                {
+                    id: 'ord_4',
+                    client: 'Kenza Chraibi',
+                    telClient: '0644556677',
+                    adresse: 'Tanger, Malabata, Résidence Azur',
+                    produits: 'Abaya Noir Brodé',
+                    prix: 380,
+                    livraison: 45,
+                    livreur: 'Karim Express',
+                    telLivreur: '+212660112233',
+                    dateContact: addDaysStr(-2),
+                    heureContact: '11:00',
+                    statut: 'Livrée',
+                    notes: 'Cliente satisfaite'
+                },
+                {
+                    id: 'ord_5',
+                    client: 'Hajar Alaoui',
+                    telClient: '0699112233',
+                    adresse: 'Fès, Ville Nouvelle',
+                    produits: '2x Hijab Soie de Médine',
+                    prix: 160,
+                    livraison: 35,
+                    livreur: 'Omar Delivery',
+                    telLivreur: '+212611223344',
+                    dateContact: addDaysStr(1),
+                    heureContact: '10:00',
+                    statut: 'En attente',
+                    notes: 'Disponible demain matin'
+                }
+            ];
+        }
+
+        // ==========================================
+        // CHARGEMENT & SAUVEGARDE
+        // ==========================================
+        function loadData() {
+            try {
+                settings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS)) || settings;
+                orders = JSON.parse(localStorage.getItem(STORAGE_ORDERS)) || getDemoOrders();
+                savedArticles = JSON.parse(localStorage.getItem(STORAGE_ARTICLES)) || getDefaultArticles();
+                savedDrivers = JSON.parse(localStorage.getItem(STORAGE_DRIVERS)) || getDefaultDrivers();
+                savedCities = JSON.parse(localStorage.getItem(STORAGE_CITIES)) || getDefaultCities();
+            } catch (e) {
+                orders = getDemoOrders();
+                savedArticles = getDefaultArticles();
+                savedDrivers = getDefaultDrivers();
+                savedCities = getDefaultCities();
+            }
+            document.getElementById('wa-template-input').value = settings.waTemplate;
+            document.getElementById('currency-input').value = settings.currency;
+            document.getElementById('l-date-contact').value = getTodayStr();
+            if (savedDrivers.length > 0 && !document.getElementById('l-livreur').value) {
+                document.getElementById('l-livreur').value = savedDrivers[0].name;
+                document.getElementById('l-tel-livreur').value = savedDrivers[0].phone;
+            }
+            updateCurrencyLabels();
+            updateTemplatePreview();
+            renderSavedLists();
+            populateAllCombos();
+        }
+
+        function saveAll() {
+            localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+            localStorage.setItem(STORAGE_ARTICLES, JSON.stringify(savedArticles));
+            localStorage.setItem(STORAGE_DRIVERS, JSON.stringify(savedDrivers));
+            localStorage.setItem(STORAGE_CITIES, JSON.stringify(savedCities));
+            localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+        }
+
+        function saveSettings() {
+            settings.waTemplate = document.getElementById('wa-template-input').value.trim() || DEFAULT_TEMPLATE;
+            settings.currency = document.getElementById('currency-input').value.trim() || 'DH';
+            saveAll();
+            updateCurrencyLabels();
+            updateTemplatePreview();
+            refreshAll();
+            showToast('Paramètres enregistrés !');
+        }
+
+        function updateCurrencyLabels() {
+            document.querySelectorAll('.currency-label').forEach(el => el.textContent = settings.currency);
+        }
+
+        // ==========================================
+        // LISTES DÉROULANTES HYBRIDES (COMBOBOX)
+        // ==========================================
+        function toggleCombo(dropdownId) {
+            const dd = document.getElementById(dropdownId);
+            const isHidden = dd.classList.contains('hidden');
+            closeAllCombos();
+            if (isHidden) {
+                populateAllCombos();
+                dd.classList.remove('hidden');
+            }
+        }
+
+        function closeAllCombos() {
+            document.querySelectorAll('.combobox-dropdown').forEach(el => el.classList.add('hidden'));
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.relative')) {
+                closeAllCombos();
+            }
+        });
+
+        function populateAllCombos() {
+            ['l', 'f'].forEach(prefix => {
+                // Articles
+                const artDd = document.getElementById(`${prefix}-articles-dd`);
+                if (artDd) {
+                    artDd.innerHTML = savedArticles.length === 0
+                        ? `<div class="p-3 text-xs text-slate-400">Aucun article enregistré</div>`
+                        : savedArticles.map(a => `
+                            <button type="button" onclick="selectArticle('${prefix}', ${JSON.stringify(a.name).replace(/"/g, '&quot;')}, ${a.price})" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center justify-between text-sm transition-colors">
+                                <span class="font-medium text-slate-800">${a.name}</span>
+                                <span class="text-xs font-bold text-tikPink">${a.price} ${settings.currency}</span>
+                            </button>
+                        `).join('');
+                }
+
+                // Livreurs
+                const drvDd = document.getElementById(`${prefix}-drivers-dd`);
+                if (drvDd) {
+                    drvDd.innerHTML = savedDrivers.length === 0
+                        ? `<div class="p-3 text-xs text-slate-400">Aucun livreur enregistré</div>`
+                        : savedDrivers.map(d => `
+                            <button type="button" onclick="selectDriver('${prefix}', ${JSON.stringify(d.name).replace(/"/g, '&quot;')}, ${JSON.stringify(d.phone).replace(/"/g, '&quot;')})" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between text-sm transition-colors">
+                                <span class="font-medium text-slate-800">${d.name}</span>
+                                <span class="text-xs text-emerald-700 font-mono">${d.phone}</span>
+                            </button>
+                        `).join('');
+                }
+
+                // Villes
+                const cityDd = document.getElementById(`${prefix}-cities-dd`);
+                if (cityDd) {
+                    cityDd.innerHTML = savedCities.length === 0
+                        ? `<div class="p-3 text-xs text-slate-400">Aucune ville enregistrée</div>`
+                        : savedCities.map(c => `
+                            <button type="button" onclick="selectCity('${prefix}', ${JSON.stringify(c).replace(/"/g, '&quot;')})" class="w-full text-left px-4 py-2.5 hover:bg-cyan-50 flex items-center justify-between text-sm transition-colors">
+                                <span class="font-medium text-slate-800">${c}</span>
+                                <i class="fa-solid fa-location-dot text-xs text-cyan-500"></i>
+                            </button>
+                        `).join('');
+                }
+            });
+        }
+
+        function selectArticle(prefix, name, price) {
+            document.getElementById(`${prefix}-produits`).value = name;
+            document.getElementById(`${prefix}-prix`).value = price;
+            closeAllCombos();
+        }
+
+        function selectDriver(prefix, name, phone) {
+            document.getElementById(`${prefix}-livreur`).value = name;
+            document.getElementById(`${prefix}-tel-livreur`).value = phone;
+            closeAllCombos();
+        }
+
+        function selectCity(prefix, city) {
+            document.getElementById(`${prefix}-adresse`).value = city;
+            closeAllCombos();
+        }
+
+        // Sauvegarde rapide depuis le Mode Live Express
+        function quickSaveArticleFrom(prefix) {
+            const name = document.getElementById(`${prefix}-produits`).value.trim();
+            const price = Number(document.getElementById(`${prefix}-prix`).value) || 0;
+            if (!name) return showToast('Entrez d’abord un nom d’article');
+            if (!savedArticles.some(a => a.name.toLowerCase() === name.toLowerCase())) {
+                savedArticles.unshift({ name, price });
+                saveAll();
+                renderSavedLists();
+                populateAllCombos();
+                showToast(`Article "${name}" sauvegardé !`);
+            } else {
+                showToast('Article déjà dans votre liste');
+            }
+        }
+
+        function quickSaveDriverFrom(prefix) {
+            const name = document.getElementById(`${prefix}-livreur`).value.trim();
+            const phone = document.getElementById(`${prefix}-tel-livreur`).value.trim();
+            if (!name || !phone) return showToast('Entrez le nom et le WhatsApp du livreur');
+            if (!savedDrivers.some(d => d.name.toLowerCase() === name.toLowerCase())) {
+                savedDrivers.unshift({ name, phone });
+                saveAll();
+                renderSavedLists();
+                populateAllCombos();
+                showToast(`Livreur "${name}" sauvegardé !`);
+            } else {
+                showToast('Livreur déjà dans votre liste');
+            }
+        }
+
+        function quickSaveCityFrom(prefix) {
+            const city = document.getElementById(`${prefix}-adresse`).value.trim();
+            if (!city) return showToast('Entrez d’abord une ville');
+            if (!savedCities.some(c => c.toLowerCase() === city.toLowerCase())) {
+                savedCities.unshift(city);
+                saveAll();
+                renderSavedLists();
+                populateAllCombos();
+                showToast(`Ville "${city}" sauvegardée !`);
+            } else {
+                showToast('Ville déjà dans votre liste');
+            }
+        }
+
+        // Gestion des listes dans l'onglet Modèle & Listes
+        function renderSavedLists() {
+            document.getElementById('saved-articles-list').innerHTML = savedArticles.map((a, i) => `
+                <li class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100">
+                    <span><strong>${a.name}</strong> — ${a.price} ${settings.currency}</span>
+                    <button onclick="removeSavedArticle(${i})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+                </li>
+            `).join('');
+
+            document.getElementById('saved-drivers-list').innerHTML = savedDrivers.map((d, i) => `
+                <li class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100">
+                    <span><strong>${d.name}</strong> <span class="text-slate-500">(${d.phone})</span></span>
+                    <button onclick="removeSavedDriver(${i})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+                </li>
+            `).join('');
+
+            document.getElementById('saved-cities-list').innerHTML = savedCities.map((c, i) => `
+                <li class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-100">
+                    <span><strong>${c}</strong></span>
+                    <button onclick="removeSavedCity(${i})" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+                </li>
+            `).join('');
+        }
+
+        function addSavedArticle(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-art-name').value.trim();
+            const price = Number(document.getElementById('new-art-price').value) || 0;
+            savedArticles.unshift({ name, price });
+            saveAll();
+            renderSavedLists();
+            populateAllCombos();
+            e.target.reset();
+            showToast('Article ajouté !');
+        }
+        function removeSavedArticle(i) { savedArticles.splice(i, 1); saveAll(); renderSavedLists(); populateAllCombos(); }
+
+        function addSavedDriver(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-drv-name').value.trim();
+            const phone = document.getElementById('new-drv-phone').value.trim();
+            savedDrivers.unshift({ name, phone });
+            saveAll();
+            renderSavedLists();
+            populateAllCombos();
+            e.target.reset();
+            showToast('Livreur ajouté !');
+        }
+        function removeSavedDriver(i) { savedDrivers.splice(i, 1); saveAll(); renderSavedLists(); populateAllCombos(); }
+
+        function addSavedCity(e) {
+            e.preventDefault();
+            const city = document.getElementById('new-city-name').value.trim();
+            savedCities.unshift(city);
+            saveAll();
+            renderSavedLists();
+            populateAllCombos();
+            e.target.reset();
+            showToast('Ville ajoutée !');
+        }
+        function removeSavedCity(i) { savedCities.splice(i, 1); saveAll(); renderSavedLists(); populateAllCombos(); }
+
+        // ==========================================
+        // MODE LIVE EXPRESS (SOUMISSION RAPIDE)
+        // ==========================================
+        function handleLiveSubmit(e) {
+            e.preventDefault();
+            const orderData = {
+                id: 'ord_' + Date.now(),
+                client: document.getElementById('l-client').value.trim(),
+                telClient: document.getElementById('l-tel-client').value.trim(),
+                adresse: document.getElementById('l-adresse').value.trim(),
+                produits: document.getElementById('l-produits').value.trim(),
+                prix: Number(document.getElementById('l-prix').value) || 0,
+                livraison: Number(document.getElementById('l-livraison').value) || 0,
+                livreur: document.getElementById('l-livreur').value.trim(),
+                telLivreur: document.getElementById('l-tel-livreur').value.trim(),
+                dateContact: document.getElementById('l-date-contact').value || getTodayStr(),
+                heureContact: '10:00',
+                statut: 'À contacter',
+                notes: 'Saisie Mode Live Express'
+            };
+
+            orders.unshift(orderData);
+            saveAll();
+            clearLiveClientFields();
+            refreshAll();
+            showToast(`✅ Commande de ${orderData.client} ajoutée !`);
+            document.getElementById('l-client').focus();
+        }
+
+        function clearLiveClientFields() {
+            document.getElementById('l-client').value = '';
+            document.getElementById('l-tel-client').value = '';
+            document.getElementById('l-produits').value = '';
+            document.getElementById('l-prix').value = '';
+            document.getElementById('l-adresse').value = '';
+        }
+
+        // ==========================================
+        // NAVIGATION ENTRE ONGLETS
+        // ==========================================
+        function switchTab(tabName) {
+            ['live', 'dashboard', 'orders', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const sbtn = document.getElementById(`snav-${t}`);
+                const bbtn = document.getElementById(`bnav-${t}`);
+                if (sbtn) sbtn.className = 'w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white';
+                if (bbtn) bbtn.className = 'flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-500 relative';
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeS = document.getElementById(`snav-${tabName}`);
+            const activeB = document.getElementById(`bnav-${tabName}`);
+            if (activeS) activeS.className = 'w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all bg-white text-slate-900 shadow-sm';
+            if (activeB) activeB.className = 'flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-slate-900 bg-slate-100 relative';
+
+            if (tabName === 'dashboard') updateCharts();
+        }
+
+        // ==========================================
+        // WHATSAPP SANS API (wa.me)
+        // ==========================================
+        function cleanPhoneNumber(phone) {
+            return String(phone).replace(/[^0-9]/g, '');
+        }
+
+        function buildWhatsAppMessage(order) {
+            const total = (Number(order.prix) + Number(order.livraison || 0)).toFixed(0) + ' ' + settings.currency;
+            return settings.waTemplate
+                .replaceAll('{livreur}', order.livreur || 'Livreur')
+                .replaceAll('{client}', order.client || '')
+                .replaceAll('{tel_client}', order.telClient || '')
+                .replaceAll('{adresse}', order.adresse || '')
+                .replaceAll('{produits}', order.produits || '')
+                .replaceAll('{total}', total)
+                .replaceAll('{notes}', order.notes || 'Aucune note');
+        }
+
+        function sendSingleWhatsApp(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            window.open(`https://wa.me/${cleanPhoneNumber(order.telLivreur)}?text=${encodeURIComponent(buildWhatsAppMessage(order))}`, '_blank');
+            if (order.statut === 'À contacter' || order.statut === 'En attente') {
+                order.statut = 'En cours';
+                saveAll();
+                refreshAll();
+                showToast(`WhatsApp ouvert pour ${order.livreur}`);
+            }
+        }
+
+        function insertVar(v) {
+            const ta = document.getElementById('wa-template-input');
+            const start = ta.selectionStart;
+            ta.value = ta.value.substring(0, start) + v + ta.value.substring(ta.selectionEnd);
+            ta.focus();
+            updateTemplatePreview();
+        }
+
+        function resetTemplate() {
+            document.getElementById('wa-template-input').value = DEFAULT_TEMPLATE;
+            updateTemplatePreview();
+        }
+
+        function updateTemplatePreview() {
+            const tpl = document.getElementById('wa-template-input').value;
+            document.getElementById('wa-template-preview').textContent = tpl
+                .replaceAll('{livreur}', 'Karim Express')
+                .replaceAll('{client}', 'Salma Bennani')
+                .replaceAll('{tel_client}', '06 61 23 45 67')
+                .replaceAll('{adresse}', 'Casablanca, Maârif')
+                .replaceAll('{produits}', '2x Ensemble Satin Luxe')
+                .replaceAll('{total}', '515 ' + settings.currency)
+                .replaceAll('{notes}', 'Appeler 20min avant');
+        }
+
+        // ==========================================
+        // MODALE DE CONFIRMATION PERSONNALISÉE
+        // ==========================================
+        function openConfirmModal(type) {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const btn = document.getElementById('confirm-action-btn');
+
+            if (type === 'clear') {
+                document.getElementById('confirm-title').textContent = 'Vider toutes les commandes ?';
+                document.getElementById('confirm-desc').textContent = 'Toutes les commandes actuelles seront supprimées définitivement afin de démarrer à zéro. Vos articles, livreurs et villes seront conservés.';
+                btn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm';
+                btn.textContent = 'Oui, tout vider';
+                pendingConfirmAction = () => {
+                    orders = [];
+                    saveAll();
+                    refreshAll();
+                    showToast('Toutes les commandes ont été vidées !');
+                };
+            } else {
+                document.getElementById('confirm-title').textContent = 'Restaurer les données de démo ?';
+                document.getElementById('confirm-desc').textContent = 'Cela remplacera votre liste de commandes par les 5 commandes marocaines d’exemple.';
+                btn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm';
+                btn.textContent = 'Restaurer';
+                pendingConfirmAction = () => {
+                    orders = getDemoOrders();
+                    saveAll();
+                    refreshAll();
+                    showToast('Données de démonstration restaurées !');
+                };
+            }
+            btn.onclick = () => {
+                if (pendingConfirmAction) pendingConfirmAction();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // KPI, GRAPHIQUES & COMMANDES
+        // ==========================================
+        function isDueOrOverdue(order) {
+            if (['Livrée', 'Annulée', 'En cours'].includes(order.statut)) return false;
+            return order.dateContact <= getTodayStr();
+        }
+
+        function getDueOrders() {
+            return orders.filter(isDueOrOverdue).sort((a, b) => a.dateContact.localeCompare(b.dateContact));
+        }
+
+        function getStatusBadgeClass(s) {
+            return {
+                'Livrée': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                'En cours': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+                'À contacter': 'bg-rose-100 text-rose-700 border-rose-200',
+                'En attente': 'bg-amber-100 text-amber-800 border-amber-200',
+                'Annulée': 'bg-slate-200 text-slate-600 border-slate-300'
+            }[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+
+        function updateKPIs() {
+            const totalOrders = orders.length;
+            const totalRevenue = orders.filter(o => o.statut !== 'Annulée').reduce((s, o) => s + Number(o.prix) + Number(o.livraison || 0), 0);
+            const delivered = orders.filter(o => o.statut === 'Livrée');
+            const deliveredRev = delivered.reduce((s, o) => s + Number(o.prix) + Number(o.livraison || 0), 0);
+            const pendingCount = orders.filter(o => o.statut === 'À contacter' || o.statut === 'En attente').length;
+            const dueOrders = getDueOrders();
+            const dueCount = dueOrders.length;
+            const rate = totalOrders > 0 ? Math.round((delivered.length / totalOrders) * 100) : 0;
+            const avg = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
+
+            document.getElementById('kpi-total-orders').textContent = totalOrders;
+            document.getElementById('kpi-avg-cart').textContent = `${avg} ${settings.currency}`;
+            document.getElementById('kpi-total-revenue').innerHTML = `${totalRevenue.toLocaleString('fr-FR')} <span class="text-lg font-bold text-slate-400">${settings.currency}</span>`;
+            document.getElementById('kpi-delivered-revenue').textContent = `${deliveredRev.toLocaleString('fr-FR')} ${settings.currency}`;
+            document.getElementById('kpi-delivered-count').textContent = delivered.length;
+            document.getElementById('kpi-delivery-rate').textContent = `${rate}%`;
+            document.getElementById('kpi-delivery-rate-bar').style.width = `${rate}%`;
+            document.getElementById('kpi-pending-count').textContent = pendingCount;
+            document.getElementById('kpi-due-today').textContent = dueCount;
+            document.getElementById('live-today-counter').textContent = orders.filter(o => o.dateContact === getTodayStr()).length;
+
+            // Badges
+            document.getElementById('sbadge-queue').textContent = dueCount;
+            document.getElementById('mbadge-queue').textContent = dueCount;
+            ['sbadge-due', 'bbadge-due'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (dueCount > 0) { el.textContent = dueCount; el.classList.remove('hidden'); }
+                else el.classList.add('hidden');
+            });
+
+            const banner = document.getElementById('due-banner');
+            if (dueCount > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('due-banner-title').textContent = `${dueCount} livreur(s) à contacter aujourd'hui ou en retard !`;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Liste prioritaire Dashboard
+            const urgentEl = document.getElementById('urgent-list-container');
+            urgentEl.innerHTML = dueOrders.length === 0
+                ? `<div class="p-6 text-center text-sm text-slate-500"><i class="fa-solid fa-circle-check text-emerald-500 mr-2"></i> Aucun livreur en attente pour le moment !</div>`
+                : dueOrders.slice(0, 5).map(o => `
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-slate-900 text-sm">${o.client} • <span class="text-slate-500 font-normal">${o.adresse.split(',')[0]}</span></div>
+                            <div class="text-xs text-slate-500">${o.produits} — <strong>${Number(o.prix) + Number(o.livraison || 0)} ${settings.currency}</strong> • ${o.livreur}</div>
+                        </div>
+                        <button onclick="sendSingleWhatsApp('${o.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp"></i> Contacter
+                        </button>
+                    </div>
+                `).join('');
+
+            // Liste récente Live Express
+            const liveRecent = document.getElementById('live-recent-list');
+            liveRecent.innerHTML = orders.length === 0
+                ? `<div class="p-5 text-center text-xs text-slate-400">Aucune commande saisie.</div>`
+                : orders.slice(0, 3).map(o => `
+                    <div class="px-5 py-3 flex items-center justify-between text-xs">
+                        <div>
+                            <strong class="text-slate-800">${o.client}</strong> — ${o.produits} (${o.adresse.split(',')[0]})
+                        </div>
+                        <span class="font-bold text-slate-900">${Number(o.prix) + Number(o.livraison || 0)} ${settings.currency}</span>
+                    </div>
+                `).join('');
+        }
+
+        function updateCharts() {
+            const byDate = {};
+            orders.filter(o => o.statut !== 'Annulée').forEach(o => {
+                byDate[o.dateContact] = (byDate[o.dateContact] || 0) + Number(o.prix) + Number(o.livraison || 0);
+            });
+            const dates = Object.keys(byDate).sort();
+            const ctxS = document.getElementById('salesChart').getContext('2d');
+            if (salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(ctxS, {
+                type: 'bar',
+                data: {
+                    labels: dates.length ? dates.map(d => d.split('-').reverse().slice(0, 2).join('/')) : ['Aujourd’hui'],
+                    datasets: [{ label: `Ventes (${settings.currency})`, data: dates.length ? dates.map(d => byDate[d]) : [0], backgroundColor: '#0F172A', hoverBackgroundColor: '#FE2C55', borderRadius: 8, barThickness: 28 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+            });
+
+            const statuses = ['À contacter', 'En attente', 'En cours', 'Livrée', 'Annulée'];
+            const ctxSt = document.getElementById('statusChart').getContext('2d');
+            if (statusChartInstance) statusChartInstance.destroy();
+            statusChartInstance = new Chart(ctxSt, {
+                type: 'doughnut',
+                data: {
+                    labels: statuses,
+                    datasets: [{ data: statuses.map(s => orders.filter(o => o.statut === s).length), backgroundColor: ['#FE2C55', '#F59E0B', '#25F4EE', '#10B981', '#94A3B8'], borderWidth: 2, borderColor: '#fff' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+            });
+        }
+
+        function setFilter(f) {
+            currentFilter = f;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.className = b.dataset.filter === f
+                    ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-900 text-white'
+                    : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            renderOrders();
+        }
+
+        function renderOrders() {
+            const q = (document.getElementById('search-input').value || '').toLowerCase();
+            const list = orders.filter(o =>
+                (currentFilter === 'Toutes' || o.statut === currentFilter) &&
+                (!q || o.client.toLowerCase().includes(q) || o.adresse.toLowerCase().includes(q) || o.produits.toLowerCase().includes(q) || o.livreur.toLowerCase().includes(q))
+            ).sort((a, b) => a.dateContact.localeCompare(b.dateContact));
+
+            const tbody = document.getElementById('orders-table-body');
+            const cards = document.getElementById('orders-cards-grid');
+            const empty = document.getElementById('orders-empty-state');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                cards.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            // PC Table
+            tbody.innerHTML = list.map(o => {
+                const total = Number(o.prix) + Number(o.livraison || 0);
+                const urgent = isDueOrOverdue(o);
+                return `
+                    <tr class="hover:bg-slate-50 ${urgent ? 'bg-rose-50/20' : ''}">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">${o.client}</div>
+                            <div class="text-xs text-slate-500">${o.telClient}</div>
+                            <div class="text-xs text-slate-500 truncate max-w-[190px]">${o.adresse}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="text-xs font-medium text-slate-800">${o.produits}</div>
+                            <div class="font-extrabold text-slate-900 mt-0.5">${total} ${settings.currency}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="text-xs font-semibold text-slate-800">${o.livreur}</div>
+                            <div class="text-xs text-slate-500">${o.telLivreur}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${o.dateContact}</td>
+                        <td class="py-3.5 px-4">
+                            <select onchange="quickUpdateStatus('${o.id}', this.value)" class="px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(o.statut)}">
+                                ${['À contacter', 'En attente', 'En cours', 'Livrée', 'Annulée'].map(s => `<option value="${s}" ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1">
+                                <button onclick="sendSingleWhatsApp('${o.id}')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold"><i class="fa-brands fa-whatsapp"></i></button>
+                                <button onclick="editOrder('${o.id}')" class="p-1.5 text-slate-500 hover:text-slate-900"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Mobile / Tablette Cards
+            cards.innerHTML = list.map(o => {
+                const total = Number(o.prix) + Number(o.livraison || 0);
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-slate-900">${o.client}</div>
+                                <div class="text-xs text-slate-500">${o.telClient} • ${o.adresse}</div>
+                            </div>
+                            <div class="font-extrabold text-slate-900 text-sm whitespace-nowrap">${total} ${settings.currency}</div>
+                        </div>
+                        <div class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div><strong>Colis :</strong> ${o.produits}</div>
+                            <div class="mt-1"><strong>Livreur :</strong> ${o.livreur} (${o.telLivreur}) • ${o.dateContact}</div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <select onchange="quickUpdateStatus('${o.id}', this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${getStatusBadgeClass(o.statut)}">
+                                ${['À contacter', 'En attente', 'En cours', 'Livrée', 'Annulée'].map(s => `<option value="${s}" ${o.statut === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="sendSingleWhatsApp('${o.id}')" class="bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                                <button onclick="editOrder('${o.id}')" class="p-2 bg-slate-100 rounded-xl text-slate-600"><i class="fa-solid fa-pen text-xs"></i></button>
+                                <button onclick="deleteOrder('${o.id}')" class="p-2 bg-rose-50 rounded-xl text-rose-600"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function quickUpdateStatus(id, s) {
+            const o = orders.find(x => x.id === id);
+            if (o) { o.statut = s; saveAll(); refreshAll(); showToast(`Statut → ${s}`); }
+        }
+
+        // Modale Ajout / Edition
+        function openOrderModal(order = null) {
+            const m = document.getElementById('order-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            if (order) {
+                document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-pen text-tikCyan"></i> Modifier la commande`;
+                document.getElementById('order-id').value = order.id;
+                document.getElementById('f-client').value = order.client;
+                document.getElementById('f-tel-client').value = order.telClient;
+                document.getElementById('f-adresse').value = order.adresse;
+                document.getElementById('f-produits').value = order.produits;
+                document.getElementById('f-prix').value = order.prix;
+                document.getElementById('f-livraison').value = order.livraison;
+                document.getElementById('f-livreur').value = order.livreur;
+                document.getElementById('f-tel-livreur').value = order.telLivreur;
+                document.getElementById('f-date-contact').value = order.dateContact;
+                document.getElementById('f-heure-contact').value = order.heureContact || '10:00';
+                document.getElementById('f-statut').value = order.statut;
+                document.getElementById('f-notes').value = order.notes || '';
+            } else {
+                document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-circle-plus text-tikPink"></i> Nouvelle commande`;
+                document.getElementById('order-form').reset();
+                document.getElementById('order-id').value = '';
+                document.getElementById('f-livraison').value = 35;
+                document.getElementById('f-date-contact').value = getTodayStr();
+            }
+        }
+        function closeOrderModal() { document.getElementById('order-modal').classList.add('hidden'); document.getElementById('order-modal').classList.remove('flex'); }
+        function editOrder(id) { const o = orders.find(x => x.id === id); if (o) openOrderModal(o); }
+        function deleteOrder(id) { orders = orders.filter(x => x.id !== id); saveAll(); refreshAll(); showToast('Commande supprimée'); }
+
+        function handleOrderSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('order-id').value;
+            const data = {
+                id: id || 'ord_' + Date.now(),
+                client: document.getElementById('f-client').value.trim(),
+                telClient: document.getElementById('f-tel-client').value.trim(),
+                adresse: document.getElementById('f-adresse').value.trim(),
+                produits: document.getElementById('f-produits').value.trim(),
+                prix: Number(document.getElementById('f-prix').value) || 0,
+                livraison: Number(document.getElementById('f-livraison').value) || 0,
+                livreur: document.getElementById('f-livreur').value.trim(),
+                telLivreur: document.getElementById('f-tel-livreur').value.trim(),
+                dateContact: document.getElementById('f-date-contact').value,
+                heureContact: document.getElementById('f-heure-contact').value,
+                statut: document.getElementById('f-statut').value,
+                notes: document.getElementById('f-notes').value.trim()
+            };
+            if (id) { const idx = orders.findIndex(x => x.id === id); if (idx !== -1) orders[idx] = data; }
+            else orders.unshift(data);
+            saveAll(); closeOrderModal(); refreshAll(); showToast(id ? 'Commande mise à jour !' : 'Commande ajoutée !');
+        }
+
+        // File d'envoi WhatsApp groupée
+        function openQueueModal() {
+            const m = document.getElementById('queue-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+            renderQueueContent();
+        }
+        function closeQueueModal() { document.getElementById('queue-modal').classList.add('hidden'); document.getElementById('queue-modal').classList.remove('flex'); }
+        function renderQueueContent() {
+            const c = document.getElementById('queue-modal-content');
+            const q = getDueOrders();
+            if (q.length === 0) {
+                c.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-check-double text-4xl text-emerald-500 mb-2"></i><h4 class="font-bold text-slate-900">Tous les livreurs ont été contactés !</h4><button onclick="closeQueueModal()" class="mt-4 px-5 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold">Fermer</button></div>`;
+                return;
+            }
+            const cur = q[0];
+            c.innerHTML = `
+                <div class="text-xs font-bold text-slate-500 mb-3">1 / ${q.length} restant(s) — ${cur.dateContact}</div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+                    <div class="font-bold text-slate-900">${cur.livreur} (${cur.telLivreur})</div>
+                    <div class="text-xs text-slate-600 mt-1">Client : ${cur.client} • ${Number(cur.prix) + Number(cur.livraison || 0)} ${settings.currency}</div>
+                    <div class="mt-2 bg-white border border-slate-200 rounded-lg p-3 text-xs whitespace-pre-wrap max-h-36 overflow-y-auto">${buildWhatsAppMessage(cur)}</div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="sendSingleWhatsApp('${cur.id}'); renderQueueContent();" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm"><i class="fa-brands fa-whatsapp mr-1"></i> Envoyer & Suivant</button>
+                    <button onclick="skipInQueue('${cur.id}')" class="px-4 py-3 bg-slate-100 rounded-xl text-sm font-semibold">Reporter</button>
+                </div>
+            `;
+        }
+        function skipInQueue(id) {
+            const o = orders.find(x => x.id === id);
+            if (o) { o.statut = 'En attente'; o.dateContact = addDaysStr(1); saveAll(); refreshAll(); renderQueueContent(); }
+        }
+
+        // Export CSV
+        function exportToCSV() {
+            const headers = ['Client', 'Tel Client', 'Adresse', 'Produits', 'Prix', 'Livraison', 'Total', 'Livreur', 'WhatsApp', 'Date Contact', 'Statut', 'Notes'];
+            const rows = orders.map(o => [
+                `"${o.client}"`, `"${o.telClient}"`, `"${o.adresse}"`, `"${o.produits}"`,
+                o.prix, o.livraison, Number(o.prix) + Number(o.livraison || 0),
+                `"${o.livreur}"`, `"${o.telLivreur}"`, o.dateContact, o.statut, `"${o.notes || ''}"`
+            ]);
+            const blob = new Blob(['\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `tiklive_commandes_${getTodayStr()}.csv`;
+            a.click();
+            showToast('Export CSV téléchargé !');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 2800);
+        }
+
+        function refreshAll() {
+            updateKPIs();
+            renderOrders();
+            updateCharts();
+        }
+
+        window.onload = function () {
+            loadData();
+            refreshAll();
+        };
+    </script>
+</body>
+</html>
