@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 tailwind.config = { theme: { extend: {
   fontFamily: { sans: ['Inter', 'sans-serif'] },
@@ -84,7 +85,7 @@ tailwind.config = { theme: { extend: {
   <div class="p-4 border-t border-slate-800 space-y-2.5">
     <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-800/60 border border-slate-700">
       <div class="user-avatar w-9 h-9 rounded-full bg-gradient-to-br from-dvCyan to-dvPink text-slate-900 font-extrabold text-sm flex items-center justify-center shrink-0">?</div>
-      <div class="min-w-0 flex-1"><div class="user-name text-sm font-bold truncate">—</div><div class="user-role text-[11px] text-slate-400">—</div></div>
+      <div class="min-w-0 flex-1"><div class="user-name text-sm font-bold truncate">—</div><div class="user-role text-[11px] text-slate-400">—</div><div class="flex items-center gap-1.5 mt-0.5"><span class="sync-dot w-2 h-2 rounded-full bg-slate-400"></span><span class="sync-label text-[10px] text-slate-400">Connexion…</span></div></div>
       <button onclick="openAccountModal()" title="Mon compte" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300"><i class="fa-solid fa-key"></i></button>
       <button onclick="logout()" title="Se déconnecter" class="w-8 h-8 rounded-lg hover:bg-slate-700 text-slate-300"><i class="fa-solid fa-right-from-bracket"></i></button>
     </div>
@@ -111,7 +112,7 @@ tailwind.config = { theme: { extend: {
         <div class="relative">
           <button onclick="$('user-menu').classList.toggle('hidden')" class="user-avatar w-8 h-8 rounded-full bg-gradient-to-br from-dvCyan to-dvPink text-slate-900 font-extrabold text-xs flex items-center justify-center">?</button>
           <div id="user-menu" class="hidden absolute right-0 mt-2 w-52 bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
-            <div class="px-4 py-3 border-b border-slate-100"><div class="user-name font-bold text-sm">—</div><div class="user-role text-xs text-slate-500">—</div></div>
+            <div class="px-4 py-3 border-b border-slate-100"><div class="user-name font-bold text-sm">—</div><div class="user-role text-xs text-slate-500">—</div><div class="flex items-center gap-1.5 mt-0.5"><span class="sync-dot w-2 h-2 rounded-full bg-slate-400"></span><span class="sync-label text-[10px] text-slate-400">Connexion…</span></div></div>
             <button onclick="$('user-menu').classList.add('hidden');openAccountModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50"><i class="fa-solid fa-key w-5"></i> Mon mot de passe</button>
             <button onclick="logout()" class="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-right-from-bracket w-5"></i> Se déconnecter</button>
           </div>
@@ -276,6 +277,7 @@ tailwind.config = { theme: { extend: {
           <form onsubmit="addListItem(event,'articles')" class="flex gap-2 mb-3">
             <input id="new-art-name" required placeholder="Nom article..." class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm">
             <input id="new-art-price" type="number" required min="0" step="50" placeholder="Prix" class="w-24 px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+            <label id="new-art-img-btn" title="Photo (facultatif)" class="w-10 shrink-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer flex items-center justify-center overflow-hidden"><i class="fa-solid fa-camera"></i><input type="file" id="new-art-img" accept="image/*" class="hidden" onchange="setNewArtPreview()"></label>
             <button class="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-plus"></i></button>
           </form>
           <ul id="saved-articles-list" class="space-y-1.5 max-h-64 overflow-y-auto text-sm"></ul>
@@ -334,14 +336,13 @@ tailwind.config = { theme: { extend: {
       <div class="card p-5 border-rose-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-database text-slate-500"></i> Données & sauvegarde</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Les données restent dans ce navigateur. Faites une sauvegarde régulière (surtout avant de changer de téléphone).</p>
+          <p class="text-xs text-slate-500 mt-0.5">Les données sont enregistrées sur le serveur et partagées en direct avec toute l’équipe. Une sauvegarde de temps en temps reste une bonne précaution.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold"><i class="fa-solid fa-download"></i> Sauvegarder</button>
           <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-bold cursor-pointer"><i class="fa-solid fa-upload"></i> Restaurer<input type="file" accept=".json" class="hidden" onchange="importBackup(event)"></label>
           <button id="btn-legacy" onclick="importLegacy()" class="hidden px-4 py-2.5 rounded-xl bg-cyan-50 text-cyan-700 text-sm font-bold"><i class="fa-solid fa-right-left"></i> Importer l'ancienne version</button>
           <button onclick="askConfirm('clear')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold"><i class="fa-solid fa-trash-can"></i> Vider les commandes</button>
-          <button onclick="askConfirm('restore')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-bold"><i class="fa-solid fa-rotate-left"></i> Démo</button>
         </div>
       </div>
     </section>
@@ -496,22 +497,20 @@ tailwind.config = { theme: { extend: {
       <button id="login-btn" class="w-full bg-slate-900 hover:bg-slate-800 text-white dv-shadow py-3.5 rounded-xl font-extrabold transition-all"><i class="fa-solid fa-right-to-bracket text-dvCyan"></i> Se connecter</button>
       <p class="text-[11px] text-slate-400 text-center">Mot de passe oublié ? Demandez à l'administrateur de le réinitialiser.</p>
     </form>
-    <!-- Premier lancement : création du compte admin -->
-    <form id="setup-form" onsubmit="doSetup(event)" class="hidden bg-white rounded-2xl p-6 shadow-2xl space-y-4">
-      <div>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-bold mb-2"><i class="fa-solid fa-user-shield"></i> PREMIER LANCEMENT</div>
-        <h2 class="font-extrabold text-lg">Créer le compte administrateur</h2>
-        <p class="text-xs text-slate-500 mt-1">Ce compte pourra créer et gérer les autres utilisateurs. Notez bien le mot de passe.</p>
-      </div>
-      <div><label class="lbl">Nom complet</label><input id="setup-name" required class="inp" placeholder="Ex: Awa Keïta"></div>
-      <div><label class="lbl">Identifiant</label><input id="setup-user" required class="inp lowercase" value="admin" pattern="[a-zA-Z0-9._\-]{3,30}" autocapitalize="none"></div>
-      <div><label class="lbl">Mot de passe</label><input id="setup-pwd" type="password" required minlength="6" class="inp" autocomplete="new-password" placeholder="6 caractères minimum"></div>
-      <div><label class="lbl">Confirmer le mot de passe</label><input id="setup-pwd2" type="password" required minlength="6" class="inp" autocomplete="new-password"></div>
-      <p id="setup-error" class="hidden text-sm text-rose-600 font-semibold"></p>
-      <button class="w-full bg-slate-900 hover:bg-slate-800 text-white dv-shadow py-3.5 rounded-xl font-extrabold"><i class="fa-solid fa-check text-dvCyan"></i> Créer et entrer</button>
-    </form>
+    <!-- Chargement -->
+    <div id="auth-loading" class="hidden bg-white/5 border border-white/10 rounded-2xl p-8 text-center text-slate-300">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-dvCyan mb-3"></i>
+      <p id="auth-loading-msg" class="text-sm font-semibold">Chargement des données…</p>
+    </div>
+    <!-- Serveur non configuré -->
+    <div id="config-missing" class="hidden bg-white rounded-2xl p-6 shadow-2xl space-y-2 mt-4">
+      <h2 class="font-extrabold text-lg"><i class="fa-solid fa-plug-circle-xmark text-dvPink"></i> Serveur non configuré</h2>
+      <p class="text-sm text-slate-600">Renseignez <code class="text-xs bg-slate-100 px-1 rounded">SUPABASE_URL</code> et <code class="text-xs bg-slate-100 px-1 rounded">SUPABASE_ANON_KEY</code> dans le fichier pour connecter Delivrart à votre base.</p>
+    </div>
   </div>
 </div>
+
+<input type="file" id="img-picker" accept="image/*" class="hidden" onchange="onImagePicked(event)">
 
 <div id="toast"class="fixed bottom-20 lg:bottom-5 right-5 z-[70] translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
   <i class="fa-solid fa-circle-check text-dvCyan"></i><span id="toast-msg"></span>
@@ -521,7 +520,6 @@ tailwind.config = { theme: { extend: {
 // ==========================================================
 // CONFIG
 // ==========================================================
-const STORAGE_KEY = 'delivrart_data_v1';
 const STATUSES = ['À contacter', 'En attente', 'En cours', 'Livrée', 'Retour', 'Annulée'];
 const PAYMENTS = ['Espèces', 'Orange Money', 'Moov Money', 'Wave', 'Virement'];
 const ENCAISSE = { tout: 'Tout (produits + livraison)', livraison: 'Livraison seulement', rien: 'Rien (déjà payé)' };
@@ -633,15 +631,117 @@ function demoOrders() {
 // ==========================================================
 // CHARGEMENT / SAUVEGARDE
 // ==========================================================
+// Les données vivent sur le serveur Supabase. DB est la copie en mémoire ;
+// save() envoie au serveur uniquement ce qui a changé depuis la dernière synchro.
 function loadData() {
-  try { DB = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { DB = null; }
-  if (!DB || !Array.isArray(DB.orders)) DB = defaultData();
-  const def = defaultData().settings;
-  DB.settings = { ...def, ...DB.settings };
-  ['articles', 'drivers', 'cities', 'quartiers'].forEach(k => { if (!Array.isArray(DB[k])) DB[k] = []; });
+  DB = defaultData();
+  DB.orders = [];
+  DB.settings.group = localStorage.getItem('dv_group') !== '0';
   if (localStorage.getItem('tiklive_orders_v2')) $('btn-legacy').classList.remove('hidden');
 }
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+  : JSON.stringify(v ?? null);
+const listsOf = () => ({ articles: DB.articles, drivers: DB.drivers, cities: DB.cities, quartiers: DB.quartiers });
+const settingsOf = () => { const { group, ...s } = DB.settings; return s; };
+const canManage = () => !!currentUser && currentUser.role !== 'vendeur';
+let synced = { orders: new Map(), lists: '', settings: '' };
+let syncQueue = Promise.resolve();
+function save() {
+  syncQueue = syncQueue.then(syncNow).catch(err => {
+    console.error(err);
+    setSyncStatus('error');
+    toast('⚠️ Enregistrement impossible : ' + (err.message || err) + ' — rechargement…');
+    return loadRemote().then(() => { renderSettings(); refreshAll(); }).catch(() => {});
+  });
+  return syncQueue;
+}
+async function syncNow() {
+  if (!sb || !currentUser) return;
+  setSyncStatus('saving');
+  const upserts = [], ids = new Set();
+  for (const o of DB.orders) { ids.add(o.id); const j = stable(o); if (synced.orders.get(o.id) !== j) upserts.push({ id: o.id, data: o, j }); }
+  const deletes = [...synced.orders.keys()].filter(id => !ids.has(id));
+  if (upserts.length) {
+    const { error } = await sb.from('orders').upsert(upserts.map(({ id, data }) => ({ id, data })));
+    if (error) throw error;
+    upserts.forEach(u => synced.orders.set(u.id, u.j));
+  }
+  if (deletes.length) {
+    const { error } = await sb.from('orders').delete().in('id', deletes);
+    if (error) throw error;
+    deletes.forEach(id => synced.orders.delete(id));
+  }
+  const lj = stable(listsOf());
+  if (lj !== synced.lists) {
+    const { error } = await sb.from('app_state').upsert({ key: 'lists', value: listsOf() });
+    if (error) throw error;
+    synced.lists = lj;
+  }
+  const sj = stable(settingsOf());
+  if (canManage() && sj !== synced.settings) {
+    const { error } = await sb.from('app_state').upsert({ key: 'settings', value: settingsOf() });
+    if (error) throw error;
+    synced.settings = sj;
+  }
+  setSyncStatus('ok');
+}
+function applyState(key, value) {
+  const def = defaultData();
+  if (key === 'lists') {
+    ['articles', 'drivers', 'cities', 'quartiers'].forEach(k => DB[k] = Array.isArray(value?.[k]) ? value[k] : def[k]);
+    synced.lists = stable(listsOf());
+  } else if (key === 'settings') {
+    DB.settings = { ...def.settings, ...value, group: DB.settings.group };
+    synced.settings = stable(settingsOf());
+  }
+}
+async function loadRemote() {
+  const [o, s] = await Promise.all([
+    sb.from('orders').select('id,data').order('created_at', { ascending: false }),
+    sb.from('app_state').select('key,value')
+  ]);
+  if (o.error) throw o.error;
+  if (s.error) throw s.error;
+  DB.orders = o.data.map(r => r.data);
+  synced.orders = new Map(o.data.map(r => [r.id, stable(r.data)]));
+  const st = Object.fromEntries(s.data.map(r => [r.key, r.value]));
+  if (st.lists) applyState('lists', st.lists); else synced.lists = '';
+  if (st.settings) applyState('settings', st.settings); else synced.settings = '';
+  if (!st.lists || (!st.settings && canManage())) save(); // premier lancement : enregistre les listes du Mali par défaut
+  setSyncStatus('ok');
+}
+let rtChannel = null, refreshTimer = null;
+function scheduleRefresh() { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { refreshAll(); if (!$('tab-settings').classList.contains('hidden') && !document.activeElement?.closest('#tab-settings')) renderSettings(); }, 200); }
+function subscribeRealtime() {
+  if (rtChannel) sb.removeChannel(rtChannel);
+  rtChannel = sb.channel('delivrart')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, p => {
+      if (p.eventType === 'DELETE') {
+        const id = p.old?.id; if (!id) return;
+        DB.orders = DB.orders.filter(o => o.id !== id); synced.orders.delete(id);
+      } else {
+        const o = p.new.data, j = stable(o);
+        if (synced.orders.get(o.id) === j) return;
+        const i = DB.orders.findIndex(x => x.id === o.id);
+        if (i >= 0) DB.orders[i] = o; else DB.orders.unshift(o);
+        synced.orders.set(o.id, j);
+      }
+      scheduleRefresh();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, p => {
+      if (p.new?.key) { applyState(p.new.key, p.new.value); scheduleRefresh(); }
+    })
+    .subscribe(status => setSyncStatus(status === 'SUBSCRIBED' ? 'ok' : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' ? 'offline' : null));
+}
+function setSyncStatus(s) {
+  if (!s) return;
+  const m = { ok: ['bg-emerald-400', 'Synchronisé'], saving: ['bg-amber-400 animate-pulse', 'Enregistrement…'], error: ['bg-rose-500', 'Erreur de synchro'], offline: ['bg-slate-400', 'Hors ligne'] }[s];
+  document.querySelectorAll('.sync-dot').forEach(el => el.className = 'sync-dot w-2 h-2 rounded-full ' + m[0]);
+  document.querySelectorAll('.sync-label').forEach(el => el.textContent = m[1]);
+}
+window.addEventListener('offline', () => setSyncStatus('offline'));
+window.addEventListener('online', () => { if (currentUser) loadRemote().then(() => { renderSettings(); refreshAll(); }).catch(() => {}); });
 
 // ==========================================================
 // CALCULS COMMANDE
@@ -691,6 +791,7 @@ function productsSection(p) {
         <div class="flex-1 min-w-0">${comboHTML(p, 'art', 'Nom de l\'article...')}</div>
         <input id="${p}-art-price" type="number" min="0" step="250" class="inp !w-28" placeholder="Prix">
         <input id="${p}-art-qty" type="number" min="1" value="1" class="inp !w-16 text-center" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomLine('${p}')}">
+        <button type="button" id="${p}-art-photo" onclick="pickImage({kind:'line',p:'${p}'})" title="Ajouter une photo à ce nouvel article" class="w-11 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 overflow-hidden"><i class="fa-solid fa-camera"></i></button>
         <button type="button" onclick="addCustomLine('${p}')" class="px-4 rounded-xl bg-slate-900 text-white font-bold"><i class="fa-solid fa-cart-plus text-dvCyan"></i></button>
       </div>
     </div>
@@ -798,34 +899,104 @@ function renderChips() {
   const sorted = DB.articles.map((a, i) => ({ ...a, i })).sort((a, b) => (sc[b.name] || 0) - (sc[a.name] || 0));
   ['l', 'f'].forEach(p => {
     const el = $(`${p}-chips`); if (!el) return;
+    const withImages = sorted.some(a => a.image);
     el.innerHTML = sorted.length ? sorted.map(a => {
       const inCart = carts[p].filter(x => x.name === a.name).reduce((s, x) => s + x.qty, 0);
-      return `<button type="button" onclick="addArticle('${p}',${a.i})" class="chip relative ${inCart ? '!border-dvPink !bg-rose-50' : ''}">
+      return `<button type="button" onclick="addArticle('${p}',${a.i})" class="chip relative ${withImages ? '!p-1.5' : ''} ${inCart ? '!border-dvPink !bg-rose-50' : ''}">
+        ${withImages ? productThumb(a, 'w-full h-20 sm:h-24 rounded-lg mb-1.5 text-lg') : ''}
+        <div class="${withImages ? 'px-1' : ''}">
         <div class="text-[13px] font-semibold leading-tight line-clamp-2">${esc(a.name)}</div>
         <div class="text-xs font-bold text-dvPink mt-0.5">${fmt(a.price)}</div>
+        </div>
         ${inCart ? `<span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-dvPink text-white text-xs font-extrabold flex items-center justify-center">${inCart}</span>` : ''}
       </button>`;
     }).join('') : `<div class="col-span-full text-xs text-slate-400">Aucun article — ajoutez-en dans Réglages ou via « Autre article ».</div>`;
   });
 }
-function addToCart(p, name, price, qty = 1) {
+function addToCart(p, name, price, qty = 1, image = '') {
   name = String(name).trim(); if (!name) return;
   price = num(price); qty = Math.max(1, num(qty));
   const ex = carts[p].find(i => i.name.toLowerCase() === name.toLowerCase() && i.price === price);
-  if (ex) ex.qty += qty; else carts[p].push({ name, price, qty });
+  if (ex) { ex.qty += qty; if (image && !ex.image) ex.image = image; }
+  else carts[p].push(image ? { name, price, qty, image } : { name, price, qty });
   renderCart(p);
   const c = $(`${p}-cart-count`); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
 }
-function addArticle(p, i) { const a = DB.articles[i]; addToCart(p, a.name, a.price, 1); }
+function addArticle(p, i) { const a = DB.articles[i]; addToCart(p, a.name, a.price, 1, a.image); }
 function addCustomLine(p) {
   const name = $(`${p}-art`).value.trim();
   if (!name) return toast('Tapez le nom de l’article');
   const known = DB.articles.find(a => a.name.toLowerCase() === name.toLowerCase());
   const priceVal = $(`${p}-art-price`).value;
   const price = priceVal === '' && known ? known.price : num(priceVal);
-  addToCart(p, known ? known.name : name, price, $(`${p}-art-qty`).value);
+  addToCart(p, known ? known.name : name, price, $(`${p}-art-qty`).value, pendingImage[p] || known?.image || '');
   $(`${p}-art`).value = ''; $(`${p}-art-price`).value = ''; $(`${p}-art-qty`).value = 1; $(`${p}-art`).focus();
+  setPendingImage(p, '');
 }
+
+// ==========================================================
+// PHOTOS DES PRODUITS (Supabase Storage, bucket "products")
+// ==========================================================
+const BUCKET = 'products';
+const pendingImage = { l: '', f: '' };
+let imageTarget = null;
+function productThumb(a, cls) {
+  return a.image
+    ? `<img src="${esc(a.image)}" alt="" loading="lazy" class="${cls} object-cover bg-slate-100">`
+    : `<div class="${cls} bg-gradient-to-br from-cyan-50 to-rose-50 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-image"></i></div>`;
+}
+async function compressImage(file, max = 800) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadProductImage(file) {
+  if (!file || !file.type.startsWith('image/')) throw new Error('Choisissez une image (photo JPG, PNG…)');
+  const blob = await compressImage(file);
+  if (!blob) throw new Error('Image illisible');
+  const path = `articles/${uid()}.jpg`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+function removeProductImage(url) {
+  const path = url && canManage() && String(url).split(`/object/public/${BUCKET}/`)[1];
+  if (path) sb.storage.from(BUCKET).remove([decodeURIComponent(path)]).then(() => {});
+}
+function pickImage(target) { imageTarget = target; $('img-picker').value = ''; $('img-picker').click(); }
+async function onImagePicked(e) {
+  const file = e.target.files[0], t = imageTarget; if (!file || !t) return;
+  toast('📷 Envoi de la photo…');
+  try {
+    const url = await uploadProductImage(file);
+    if (t.kind === 'article') {
+      const a = DB.articles[t.i]; if (!a) return;
+      const old = a.image; a.image = url; save(); removeProductImage(old);
+      renderSettings(); renderChips();
+    } else if (t.kind === 'line') setPendingImage(t.p, url);
+    toast('✅ Photo enregistrée');
+  } catch (err) { toast('⚠️ Photo non envoyée : ' + (err.message || err)); }
+}
+function setPendingImage(p, url) {
+  pendingImage[p] = url;
+  const b = $(`${p}-art-photo`); if (!b) return;
+  b.innerHTML = url ? `<img src="${esc(url)}" alt="" class="w-full h-full object-cover rounded-xl">` : '<i class="fa-solid fa-camera"></i>';
+  b.title = url ? 'Photo prête — elle sera attachée à cet article' : 'Ajouter une photo à ce nouvel article';
+}
+function setNewArtPreview() {
+  const f = $('new-art-img').files[0], lbl = $('new-art-img-btn'), input = $('new-art-img');
+  lbl.querySelectorAll('img,i').forEach(n => n.remove());
+  lbl.insertAdjacentHTML('afterbegin', f ? `<img src="${URL.createObjectURL(f)}" alt="" class="w-full h-full object-cover">` : '<i class="fa-solid fa-camera"></i>');
+  lbl.appendChild(input);
+}
+function removeArticleImage(i) { const a = DB.articles[i]; if (!a?.image) return; removeProductImage(a.image); delete a.image; save(); renderSettings(); renderChips(); }
 function changeQty(p, i, d) { const it = carts[p][i]; it.qty += d; if (it.qty <= 0) carts[p].splice(i, 1); renderCart(p); }
 function setLinePrice(p, i, v) { carts[p][i].price = num(v); renderTotals(p); }
 function setLineQty(p, i, v) { const q = Math.max(1, num(v)); carts[p][i].qty = q; renderTotals(p); renderChips(); }
@@ -834,6 +1005,7 @@ function renderCart(p) {
   const el = $(`${p}-cart-lines`);
   el.innerHTML = carts[p].length ? carts[p].map((it, i) => `
     <div class="flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-2">
+      ${it.image ? `<img src="${esc(it.image)}" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0">` : ''}
       <div class="flex-1 min-w-0">
         <div class="text-sm font-semibold truncate">${esc(it.name)}</div>
         <div class="flex items-center gap-1 text-xs text-slate-500 whitespace-nowrap"><input type="number" min="0" step="250" value="${it.price}" oninput="setLinePrice('${p}',${i},this.value)" class="w-20 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs font-semibold"> × ${it.qty} = <strong class="text-slate-800" id="${p}-line-${i}">${fmt(it.price * it.qty)}</strong></div>
@@ -872,18 +1044,28 @@ function resetForm(p, keepDriver = true) {
   $(`${p}-remise`).value = 0; $(`${p}-encaisse`).value = 'tout'; $(`${p}-paiement`).value = 'Espèces';
   if (!keepDriver || !$(`${p}-livreur`).value) { const d = DB.drivers[0]; $(`${p}-livreur`).value = d ? d.name : ''; $(`${p}-tel-livreur`).value = d ? d.phone : ''; }
   if (!$(`${p}-date`).value || !keepDriver) $(`${p}-date`).value = dayStr();
-  carts[p] = []; renderCart(p);
+  carts[p] = []; renderCart(p); setPendingImage(p, '');
 }
-function submitOrder(p) {
+let submitting = false;
+async function submitOrder(p) {
+  if (submitting) return;
   const v = k => $(`${p}-${k}`).value.trim();
   const need = [['client', 'le nom du client'], ['tel', 'le téléphone du client'], ['ville', 'la ville'], ['livreur', 'le livreur'], ['tel-livreur', 'le WhatsApp du livreur']];
   for (const [k, label] of need) if (!v(k)) { $(`${p}-${k}`).focus(); return toast(`Renseignez ${label}`); }
   if (!carts[p].length) return toast('Le panier est vide');
   const editId = p === 'f' ? $('order-id').value : '';
   const prev = editId ? DB.orders.find(o => o.id === editId) : null;
+  let newNum = null;
+  if (!prev) {
+    submitting = true;
+    const { data, error } = await sb.rpc('dv_next_num');
+    submitting = false;
+    if (error) return toast('⚠️ Serveur injoignable, commande non enregistrée : ' + error.message);
+    newNum = data;
+  }
   const o = {
     id: prev ? prev.id : uid(),
-    num: prev ? prev.num : 'CMD-' + String(++DB.seq).padStart(4, '0'),
+    num: prev ? prev.num : newNum,
     client: v('client'), telClient: v('tel'), ville: v('ville'), quartier: v('quartier'), repere: v('repere'),
     ...formOrder(p), items: carts[p].map(i => ({ ...i })),
     paiement: $(`${p}-paiement`).value,
@@ -905,7 +1087,11 @@ function submitOrder(p) {
 }
 function learn(o) {
   const has = (arr, name, key = 'name') => arr.some(x => String(key ? x[key] : x).toLowerCase() === name.toLowerCase());
-  o.items.forEach(i => { if (!has(DB.articles, i.name)) DB.articles.push({ name: i.name, price: i.price }); });
+  o.items.forEach(i => {
+    const a = DB.articles.find(x => x.name.toLowerCase() === i.name.toLowerCase());
+    if (!a) DB.articles.push(i.image ? { name: i.name, price: i.price, image: i.image } : { name: i.name, price: i.price });
+    else if (i.image && !a.image) a.image = i.image;
+  });
   if (!has(DB.drivers, o.livreur)) DB.drivers.push({ name: o.livreur, phone: o.telLivreur });
   if (o.ville && !has(DB.cities, o.ville)) DB.cities.push({ name: o.ville, fee: o.livraison });
   if (o.quartier && !has(DB.quartiers, o.quartier, null)) DB.quartiers.push(o.quartier);
@@ -987,7 +1173,7 @@ function queueGroups() {
   return [...m.values()];
 }
 function openQueueModal() { $('queue-group').checked = DB.settings.group; openModal('queue-modal'); renderQueue(); }
-function toggleGroup() { DB.settings.group = $('queue-group').checked; save(); renderQueue(); }
+function toggleGroup() { DB.settings.group = $('queue-group').checked; localStorage.setItem('dv_group', DB.settings.group ? '1' : '0'); renderQueue(); }
 function renderQueue() {
   const c = $('queue-modal-content');
   const groups = queueGroups();
@@ -1160,7 +1346,7 @@ function renderOrders() {
     const c = calc(o);
     return `<tr class="hover:bg-slate-50 ${isDue(o) ? 'bg-rose-50/30' : ''}">
       <td class="py-3.5 px-4"><div class="text-[11px] font-mono text-slate-400">${esc(o.num)}${o.createdBy ? ` • par ${esc(o.createdBy)}` : ''}</div><div class="font-bold">${esc(o.client)}</div><div class="text-xs text-slate-500">${esc(fmtPhone(o.telClient))} • ${esc(addressOf(o))}</div>${o.repere ? `<div class="text-[11px] text-slate-400 truncate max-w-[220px]">${esc(o.repere)}</div>` : ''}</td>
-      <td class="py-3.5 px-4"><div class="text-xs text-slate-700 max-w-[240px]">${(o.items || []).map(i => `<div><strong>${i.qty}×</strong> ${esc(i.name)}</div>`).join('')}</div><div class="font-extrabold mt-1">${fmt(c.total)}</div>${c.aEnc !== c.total ? `<div class="text-[11px] text-cyan-700 font-semibold">Encaisser : ${fmt(c.aEnc)}</div>` : ''}</td>
+      <td class="py-3.5 px-4"><div class="text-xs text-slate-700 max-w-[240px]">${(o.items || []).map(i => `<div class="flex items-center gap-1.5">${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" class="w-6 h-6 rounded object-cover">` : ''}<span><strong>${i.qty}×</strong> ${esc(i.name)}</span></div>`).join('')}</div><div class="font-extrabold mt-1">${fmt(c.total)}</div>${c.aEnc !== c.total ? `<div class="text-[11px] text-cyan-700 font-semibold">Encaisser : ${fmt(c.aEnc)}</div>` : ''}</td>
       <td class="py-3.5 px-4"><div class="text-xs font-semibold">${esc(o.livreur)}</div><div class="text-xs text-slate-500">${esc(fmtPhone(o.telLivreur))}</div></td>
       <td class="py-3.5 px-4 text-xs font-semibold whitespace-nowrap ${o.dateContact < dayStr() && isDue(o) ? 'text-rose-600' : 'text-slate-700'}">${fmtDate(o.dateContact)}</td>
       <td class="py-3.5 px-4">${statusSelect(o, 'px-2.5 py-1')}</td>
@@ -1175,7 +1361,7 @@ function renderOrders() {
         <div class="text-right"><div class="font-extrabold text-sm whitespace-nowrap">${fmt(c.total)}</div>${c.aEnc !== c.total ? `<div class="text-[11px] text-cyan-700">Encaisser ${fmt(c.aEnc)}</div>` : ''}</div>
       </div>
       <div class="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-0.5">
-        ${(o.items || []).map(i => `<div><strong>${i.qty}×</strong> ${esc(i.name)} <span class="text-slate-400">— ${fmt(i.price * i.qty)}</span></div>`).join('')}
+        ${(o.items || []).map(i => `<div class="flex items-center gap-1.5">${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" class="w-6 h-6 rounded object-cover">` : ''}<span><strong>${i.qty}×</strong> ${esc(i.name)}</span> <span class="text-slate-400">— ${fmt(i.price * i.qty)}</span></div>`).join('')}
         <div class="pt-1 text-slate-500"><i class="fa-solid fa-motorcycle"></i> ${esc(o.livreur)}${o.repere ? ` • <i class="fa-solid fa-map-pin"></i> ${esc(o.repere)}` : ''}</div>
       </div>
       <div class="flex items-center justify-between gap-2 flex-wrap">${statusSelect(o, 'px-2.5 py-1.5')}<div class="flex items-center gap-1">${actions(o, true)}</div></div>
@@ -1191,7 +1377,7 @@ function renderSettings() {
   const s = DB.settings;
   $('set-shop').value = s.shop; $('set-currency').value = s.currency; $('set-cc').value = s.cc; $('set-city').value = s.defaultCity; $('set-learn').checked = s.learn;
   const li = (inner, del) => `<li class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-100">${inner}<button onclick="${del}" class="text-slate-400 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button></li>`;
-  $('saved-articles-list').innerHTML = DB.articles.map((a, i) => li(`<span class="flex-1 font-semibold truncate">${esc(a.name)}</span><input type="number" min="0" step="250" value="${a.price}" onchange="DB.articles[${i}].price=num(this.value);save();renderChips()" class="w-24 px-2 py-1 border border-slate-200 rounded text-right text-xs font-bold">`, `removeItem('articles',${i})`)).join('');
+  $('saved-articles-list').innerHTML = DB.articles.map((a, i) => li(`<span class="relative shrink-0 group"><button type="button" onclick="pickImage({kind:'article',i:${i}})" title="${a.image ? 'Changer la photo' : 'Ajouter une photo'}" class="block w-11 h-11 rounded-lg overflow-hidden border border-slate-200 hover:ring-2 hover:ring-dvPink/40">${productThumb(a, 'w-full h-full text-sm')}</button>${a.image ? `<button type="button" onclick="removeArticleImage(${i})" title="Retirer la photo" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-slate-700 text-white text-[9px] hidden group-hover:flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>` : ''}</span><span class="flex-1 font-semibold truncate">${esc(a.name)}</span><input type="number" min="0" step="250" value="${a.price}" onchange="DB.articles[${i}].price=num(this.value);save();renderChips()" class="w-24 px-2 py-1 border border-slate-200 rounded text-right text-xs font-bold">`, `removeItem('articles',${i})`)).join('');
   $('saved-drivers-list').innerHTML = DB.drivers.map((d, i) => li(`<span class="flex-1 font-semibold truncate">${esc(d.name)}</span><span class="text-xs text-slate-500 font-mono">${esc(fmtPhone(d.phone))}</span>`, `removeItem('drivers',${i})`)).join('');
   $('saved-cities-list').innerHTML = DB.cities.map((c, i) => li(`<span class="flex-1 font-semibold">${esc(c.name)}</span><input type="number" min="0" step="250" value="${c.fee ?? ''}" onchange="DB.cities[${i}].fee=num(this.value);save()" class="w-24 px-2 py-1 border border-slate-200 rounded text-right text-xs font-bold">`, `removeItem('cities',${i})`)).join('');
   $('saved-quartiers-list').innerHTML = DB.quartiers.map((q, i) => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-100 rounded-full font-semibold">${esc(q)}<button onclick="removeItem('quartiers',${i})" class="text-amber-400 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button></span>`).join('');
@@ -1207,15 +1393,20 @@ function saveShopSettings() {
   s.learn = $('set-learn').checked;
   save(); refreshAll(); toast('Réglages enregistrés !');
 }
-function addListItem(e, kind) {
+async function addListItem(e, kind) {
   e.preventDefault();
-  if (kind === 'articles') DB.articles.unshift({ name: $('new-art-name').value.trim(), price: num($('new-art-price').value) });
+  if (kind === 'articles') {
+    const file = $('new-art-img').files[0];
+    const a = { name: $('new-art-name').value.trim(), price: num($('new-art-price').value) };
+    if (file) { toast('📷 Envoi de la photo…'); try { a.image = await uploadProductImage(file); } catch (err) { toast('⚠️ Photo non envoyée : ' + (err.message || err)); } }
+    DB.articles.unshift(a);
+  }
   if (kind === 'drivers') DB.drivers.unshift({ name: $('new-drv-name').value.trim(), phone: $('new-drv-phone').value.trim() });
   if (kind === 'cities') DB.cities.unshift({ name: $('new-city-name').value.trim(), fee: num($('new-city-fee').value) });
   if (kind === 'quartiers') DB.quartiers.unshift($('new-qt-name').value.trim());
-  e.target.reset(); save(); renderSettings(); renderChips(); toast('Ajouté !');
+  e.target.reset(); if (kind === 'articles') setNewArtPreview(); save(); renderSettings(); renderChips(); toast('Ajouté !');
 }
-function removeItem(kind, i) { DB[kind].splice(i, 1); save(); renderSettings(); renderChips(); }
+function removeItem(kind, i) { if (kind === 'articles') removeProductImage(DB.articles[i]?.image); DB[kind].splice(i, 1); save(); renderSettings(); renderChips(); }
 
 function setTplKind(k) {
   tplKind = k;
@@ -1237,14 +1428,18 @@ function updateTemplatePreview() { const sample = DB.orders[0] || demoOrders()[0
 function askConfirm(type, id) {
   if (!currentUser || currentUser.role === 'vendeur') return toast('Action réservée au gérant ou à l’administrateur');
   const cfg = {
-    clear: ['Vider toutes les commandes ?', 'Toutes les commandes seront supprimées définitivement. Articles, livreurs, villes et réglages sont conservés.', 'Oui, tout vider', () => { DB.orders = []; }],
-    restore: ['Charger les données de démo ?', 'Vos commandes actuelles seront remplacées par 6 commandes d’exemple (Mali).', 'Charger la démo', () => { DB.orders = demoOrders(); }],
-    delete: ['Supprimer cette commande ?', 'Cette action est définitive.', 'Supprimer', () => { DB.orders = DB.orders.filter(o => o.id !== id); }],
-    import: ['Restaurer cette sauvegarde ?', 'Toutes les données actuelles seront remplacées par celles du fichier.', 'Restaurer', () => { DB = pendingImport; }]
+    clear: ['Vider toutes les commandes ?', 'Toutes les commandes de toute l’équipe seront supprimées définitivement du serveur. Articles, livreurs, villes et réglages sont conservés.', 'Oui, tout vider', () => { DB.orders = []; }],
+    delete: ['Supprimer cette commande ?', 'Cette action est définitive, pour toute l’équipe.', 'Supprimer', () => { DB.orders = DB.orders.filter(o => o.id !== id); }],
+    import: ['Restaurer cette sauvegarde ?', 'Les commandes, listes et réglages du serveur seront remplacés par ceux du fichier, pour toute l’équipe.', 'Restaurer', () => {
+      const d = pendingImport;
+      DB.orders = d.orders;
+      ['articles', 'drivers', 'cities', 'quartiers'].forEach(k => { if (Array.isArray(d[k])) DB[k] = d[k]; });
+      if (d.settings) DB.settings = { ...DB.settings, ...d.settings, group: DB.settings.group };
+    }]
   }[type];
   $('confirm-title').textContent = cfg[0]; $('confirm-desc').textContent = cfg[1];
   const btn = $('confirm-action-btn'); btn.textContent = cfg[2];
-  btn.onclick = () => { cfg[3](); save(); closeModal('confirm-modal'); loadData(); renderSettings(); resetForm('l'); refreshAll(); toast('C’est fait !'); };
+  btn.onclick = () => { cfg[3](); save(); closeModal('confirm-modal'); renderSettings(); refreshAll(); toast('C’est fait !'); };
   openModal('confirm-modal');
 }
 function download(name, content, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); }
@@ -1259,10 +1454,10 @@ function importBackup(e) {
 function importLegacy() {
   try {
     const old = JSON.parse(localStorage.getItem('tiklive_orders_v2')) || [];
-    old.forEach(o => {
+    old.forEach((o, k) => {
       if (DB.orders.some(x => x.id === o.id)) return;
       const [ville, ...rest] = String(o.adresse || '').split(',');
-      DB.orders.push({ id: o.id, num: 'CMD-' + String(++DB.seq).padStart(4, '0'), client: o.client, telClient: o.telClient, ville: ville.trim(), quartier: rest.join(',').trim(), repere: '',
+      DB.orders.push({ id: o.id, num: 'ANC-' + String(k + 1).padStart(4, '0'), createdBy: currentUser.username, client: o.client, telClient: o.telClient, ville: ville.trim(), quartier: rest.join(',').trim(), repere: '',
         items: [{ name: o.produits, price: num(o.prix), qty: 1 }], livraison: num(o.livraison), remise: 0, encaisse: 'tout', paiement: 'Espèces',
         livreur: o.livreur, telLivreur: o.telLivreur, dateContact: o.dateContact, heureContact: o.heureContact, statut: o.statut, notes: o.notes || '', createdAt: o.dateContact });
     });
@@ -1278,29 +1473,31 @@ function exportToCSV() {
 }
 
 // ==========================================================
-// AUTHENTIFICATION & UTILISATEURS
+// AUTHENTIFICATION & UTILISATEURS (serveur Supabase)
 // ==========================================================
-const AUTH_KEY = 'delivrart_auth_v1';
-const SESSION_KEY = 'delivrart_session_v1';
+// ⚙️ CONFIGURATION DU SERVEUR — Supabase > Project Settings > API
+const SUPABASE_URL = '';       // ex: https://abcdefgh.supabase.co
+const SUPABASE_ANON_KEY = '';  // clé "anon public" (jamais la clé service_role)
+const EMAIL_DOMAIN = 'delivrart.local'; // doit correspondre à dv_email() dans le script SQL
+
 const ROLES = { admin: 'Administrateur', gerant: 'Gérant', vendeur: 'Vendeur' };
 const ROLE_BADGE = { admin: 'bg-slate-900 text-dvCyan', gerant: 'bg-cyan-100 text-cyan-800', vendeur: 'bg-rose-100 text-rose-700' };
-let AUTH = { users: [], log: [] };
+const toEmail = u => String(u).trim().toLowerCase() + '@' + EMAIL_DOMAIN;
+// « Rester connecté » : session gardée dans localStorage, sinon seulement pour l'onglet
+const authStorage = {
+  store: () => localStorage.getItem('dv_remember') === '0' ? sessionStorage : localStorage,
+  getItem(k) { return this.store().getItem(k); },
+  setItem(k, v) { this.store().setItem(k, v); },
+  removeItem(k) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+};
+const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: authStorage, persistSession: true, autoRefreshToken: true } })
+  : null;
+
 let currentUser = null;
+let USERS = [];
 let loginFails = 0, loginLockUntil = 0;
 
-function loadAuth() { try { AUTH = JSON.parse(localStorage.getItem(AUTH_KEY)) || { users: [], log: [] }; } catch { AUTH = { users: [], log: [] }; } AUTH.users ||= []; AUTH.log ||= []; }
-function saveAuth() { localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH)); }
-function logEvent(username, event) { AUTH.log.unshift({ at: new Date().toISOString(), username, event }); AUTH.log = AUTH.log.slice(0, 200); saveAuth(); }
-const randHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
-async function hashPassword(pwd, salt) {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(pwd), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 150000, hash: 'SHA-256' }, key, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function setPassword(user, pwd) { user.salt = randHex(16); user.hash = await hashPassword(pwd, user.salt); }
-const findUser = username => AUTH.users.find(u => u.username === String(username).trim().toLowerCase());
-const activeAdmins = () => AUTH.users.filter(u => u.role === 'admin' && u.active);
 function canAccess(tab) {
   if (!currentUser) return false;
   if (tab === 'users') return currentUser.role === 'admin';
@@ -1309,95 +1506,113 @@ function canAccess(tab) {
 }
 function showAuthError(id, msg) { const el = $(id); el.textContent = msg; el.classList.toggle('hidden', !msg); }
 function togglePwd(id, btn) { const i = $(id); i.type = i.type === 'password' ? 'text' : 'password'; btn.innerHTML = `<i class="fa-solid fa-eye${i.type === 'text' ? '-slash' : ''}"></i>`; }
+function authLoading(on, msg = 'Chargement des données…') { $('auth-loading').classList.toggle('hidden', !on); $('auth-loading-msg').textContent = msg; $('login-form').classList.toggle('hidden', on); }
+const errText = e => (e && (e.message || e.error_description)) || String(e);
+function logEvent(event) { if (sb && currentUser) sb.from('auth_log').insert({ username: currentUser.username, event }).then(() => {}); }
 
-function initAuth() {
-  loadAuth();
-  $('auth-shop').textContent = DB.settings.shop || 'Ventes Live & Livraisons';
-  if (!window.crypto || !crypto.subtle) {
-    $('auth-screen').querySelector('.relative').insertAdjacentHTML('beforeend', `<div class="mt-4 bg-rose-600 text-white text-sm rounded-xl p-4">Ce navigateur bloque le chiffrement des mots de passe. Ouvrez le fichier directement (double‑clic) ou depuis une adresse https.</div>`);
-  }
-  if (!AUTH.users.length) { $('setup-form').classList.remove('hidden'); $('setup-name').focus(); return; }
-  let sess = null;
-  try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY)); } catch {}
-  const u = sess && AUTH.users.find(x => x.id === sess.userId && x.token === sess.token);
-  if (u && u.active) return enterApp(u);
-  showLogin();
+async function initAuth() {
+  $('auth-shop').textContent = 'Ventes Live & Livraisons';
+  if (!sb) { $('config-missing').classList.remove('hidden'); return; }
+  authLoading(true, 'Connexion au serveur…');
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await afterSignIn(session.user, false);
+  else showLogin();
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && currentUser) resetToLogin('Votre session a expiré. Reconnectez‑vous.'); });
 }
-function showLogin() {
-  $('auth-screen').classList.remove('hidden'); $('setup-form').classList.add('hidden'); $('login-form').classList.remove('hidden');
-  $('login-pwd').value = ''; showAuthError('login-error', ''); setTimeout(() => $('login-user').focus(), 50);
-}
-async function doSetup(e) {
-  e.preventDefault();
-  const name = $('setup-name').value.trim(), username = $('setup-user').value.trim().toLowerCase(), pwd = $('setup-pwd').value;
-  if (pwd !== $('setup-pwd2').value) return showAuthError('setup-error', 'Les deux mots de passe ne correspondent pas.');
-  if (pwd.length < 6) return showAuthError('setup-error', 'Mot de passe trop court (6 caractères minimum).');
-  const u = { id: uid(), name, username, role: 'admin', active: true, createdAt: new Date().toISOString(), lastLogin: null };
-  await setPassword(u, pwd);
-  AUTH.users.push(u); logEvent(username, 'Compte administrateur créé');
-  $('setup-form').reset();
-  startSession(u, true);
+function showLogin(msg = '') {
+  $('auth-screen').classList.remove('hidden');
+  authLoading(false);
+  $('login-pwd').value = ''; showAuthError('login-error', msg);
+  $('login-remember').checked = localStorage.getItem('dv_remember') !== '0';
+  setTimeout(() => $('login-user').focus(), 50);
 }
 async function doLogin(e) {
   e.preventDefault();
   if (Date.now() < loginLockUntil) return showAuthError('login-error', `Trop d'essais. Réessayez dans ${Math.ceil((loginLockUntil - Date.now()) / 1000)} s.`);
-  const btn = $('login-btn'); btn.disabled = true;
   const username = $('login-user').value.trim().toLowerCase();
-  const u = findUser(username);
-  const ok = u && u.hash === await hashPassword($('login-pwd').value, u.salt);
+  localStorage.setItem('dv_remember', $('login-remember').checked ? '1' : '0');
+  const btn = $('login-btn'); btn.disabled = true; showAuthError('login-error', '');
+  const { data, error } = await sb.auth.signInWithPassword({ email: toEmail(username), password: $('login-pwd').value });
   btn.disabled = false;
-  if (!ok) {
-    loginFails++; logEvent(username || '?', 'Échec de connexion');
-    if (loginFails >= 5) { loginLockUntil = Date.now() + 30000; loginFails = 0; }
-    return showAuthError('login-error', 'Identifiant ou mot de passe incorrect.');
+  if (error) {
+    if (++loginFails >= 5) { loginLockUntil = Date.now() + 30000; loginFails = 0; }
+    const banned = /banned/i.test(error.message);
+    return showAuthError('login-error', banned ? 'Ce compte est désactivé. Contactez l’administrateur.'
+      : /fetch|network/i.test(error.message) ? 'Serveur injoignable. Vérifiez votre connexion internet.'
+      : 'Identifiant ou mot de passe incorrect.');
   }
-  if (!u.active) { logEvent(username, 'Connexion refusée (compte désactivé)'); return showAuthError('login-error', 'Ce compte est désactivé. Contactez l’administrateur.'); }
   loginFails = 0;
-  startSession(u, $('login-remember').checked);
+  await afterSignIn(data.user, true);
 }
-function startSession(u, remember) {
-  u.token = randHex(16); u.lastLogin = new Date().toISOString(); saveAuth();
-  const sess = JSON.stringify({ userId: u.id, token: u.token });
-  sessionStorage.setItem(SESSION_KEY, sess);
-  if (remember) localStorage.setItem(SESSION_KEY, sess); else localStorage.removeItem(SESSION_KEY);
-  logEvent(u.username, 'Connexion');
-  enterApp(u);
+async function afterSignIn(user, fresh) {
+  authLoading(true);
+  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error || !prof || !prof.active) {
+    await sb.auth.signOut();
+    return showLogin(error ? 'Serveur injoignable : ' + errText(error) : 'Ce compte est désactivé ou n’a pas accès à Delivrart.');
+  }
+  currentUser = prof;
+  if (fresh) { sb.rpc('dv_touch_login').then(() => {}); logEvent('Connexion'); }
+  try { await loadRemote(); }
+  catch (err) { currentUser = null; await sb.auth.signOut(); return showLogin('Chargement impossible : ' + errText(err)); }
+  subscribeRealtime();
+  renderSettings();
+  resetForm('l', false);
+  enterApp(prof);
 }
 function enterApp(u) {
   currentUser = u;
   document.body.dataset.role = u.role;
   document.querySelectorAll('.user-name').forEach(el => el.textContent = u.name);
   document.querySelectorAll('.user-role').forEach(el => el.textContent = ROLES[u.role] + ' • @' + u.username);
-  document.querySelectorAll('.user-avatar').forEach(el => el.textContent = u.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  document.querySelectorAll('.user-avatar').forEach(el => el.textContent = initials(u.name));
   $('auth-screen').classList.add('hidden');
   refreshAll();
   switchTab(localStorage.getItem('delivrart_tab') || 'live');
 }
-function logout() {
-  if (currentUser) { logEvent(currentUser.username, 'Déconnexion'); currentUser.token = null; saveAuth(); }
-  sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY);
+const initials = name => String(name).split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+function resetToLogin(msg) {
+  if (rtChannel) { sb.removeChannel(rtChannel); rtChannel = null; }
   currentUser = null; delete document.body.dataset.role;
+  DB.orders = []; synced = { orders: new Map(), lists: '', settings: '' }; USERS = [];
   ['order-modal', 'queue-modal', 'confirm-modal', 'user-modal', 'account-modal'].forEach(closeModal);
   $('user-menu').classList.add('hidden');
-  showLogin();
+  showLogin(msg);
+}
+async function logout() {
+  if (currentUser) { await syncQueue; await sb.from('auth_log').insert({ username: currentUser.username, event: 'Déconnexion' }); }
+  const u = currentUser; currentUser = null;
+  await sb.auth.signOut();
+  currentUser = u; resetToLogin('');
 }
 
 // ---- Page admin : utilisateurs ----
-function renderUsers() {
+async function loadUsers() {
+  const [p, l] = await Promise.all([
+    sb.from('profiles').select('*').order('created_at'),
+    sb.from('auth_log').select('*').order('at', { ascending: false }).limit(80)
+  ]);
+  if (p.error) throw p.error;
+  USERS = p.data;
+  return l.error ? [] : l.data;
+}
+async function renderUsers() {
   if (!currentUser || currentUser.role !== 'admin') return;
+  let log = [];
+  try { log = await loadUsers(); } catch (err) { return toast('Impossible de charger les utilisateurs : ' + errText(err)); }
   const sales = {};
   DB.orders.filter(isCounted).forEach(o => { const s = sales[o.createdBy] ||= { n: 0, ca: 0 }; s.n++; s.ca += calc(o).total; });
   const kpi = (label, val, icon, cls) => `<div class="card p-4"><div class="flex items-center justify-between"><span class="text-xs font-bold uppercase tracking-wider text-slate-500">${label}</span><i class="fa-solid ${icon} ${cls}"></i></div><div class="text-2xl font-extrabold mt-2">${val}</div></div>`;
-  $('users-kpis').innerHTML = kpi('Utilisateurs', AUTH.users.length, 'fa-users', 'text-slate-500') + kpi('Actifs', AUTH.users.filter(u => u.active).length, 'fa-circle-check', 'text-emerald-500')
-    + kpi('Administrateurs', AUTH.users.filter(u => u.role === 'admin').length, 'fa-user-shield', 'text-cyan-600') + kpi('Vendeurs', AUTH.users.filter(u => u.role === 'vendeur').length, 'fa-user-tag', 'text-dvPink');
-  $('users-table').innerHTML = AUTH.users.map(u => {
+  $('users-kpis').innerHTML = kpi('Utilisateurs', USERS.length, 'fa-users', 'text-slate-500') + kpi('Actifs', USERS.filter(u => u.active).length, 'fa-circle-check', 'text-emerald-500')
+    + kpi('Administrateurs', USERS.filter(u => u.role === 'admin').length, 'fa-user-shield', 'text-cyan-600') + kpi('Vendeurs', USERS.filter(u => u.role === 'vendeur').length, 'fa-user-tag', 'text-dvPink');
+  $('users-table').innerHTML = USERS.map(u => {
     const me = u.id === currentUser.id, s = sales[u.username] || { n: 0, ca: 0 };
     return `<tr class="hover:bg-slate-50 ${u.active ? '' : 'opacity-60'}">
-      <td class="py-3 px-4"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-dvCyan to-dvPink text-slate-900 font-extrabold text-xs flex items-center justify-center">${esc(u.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div>
+      <td class="py-3 px-4"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-dvCyan to-dvPink text-slate-900 font-extrabold text-xs flex items-center justify-center">${esc(initials(u.name))}</div>
         <div><div class="font-bold">${esc(u.name)} ${me ? '<span class="text-[10px] px-1.5 py-0.5 bg-slate-100 rounded">vous</span>' : ''}</div><div class="text-xs text-slate-500 font-mono">@${esc(u.username)}</div></div></div></td>
       <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${ROLE_BADGE[u.role]}">${ROLES[u.role]}</span></td>
       <td class="py-3 px-4"><span class="text-xs font-bold ${u.active ? 'text-emerald-600' : 'text-slate-400'}"><i class="fa-solid fa-circle text-[7px]"></i> ${u.active ? 'Actif' : 'Désactivé'}</span></td>
-      <td class="py-3 px-4 text-xs text-slate-600">${u.lastLogin ? new Date(u.lastLogin).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'Jamais'}</td>
+      <td class="py-3 px-4 text-xs text-slate-600">${u.last_login ? new Date(u.last_login).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'Jamais'}</td>
       <td class="py-3 px-4 text-xs"><strong>${s.n}</strong> cmd • ${fmt(s.ca)}</td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
         <button onclick="openUserModal('${u.id}')" title="Modifier / réinitialiser le mot de passe" class="p-1.5 text-slate-500 hover:text-slate-900"><i class="fa-solid fa-pen"></i></button>
@@ -1405,14 +1620,14 @@ function renderUsers() {
         <button onclick="askDeleteUser('${u.id}')" title="Supprimer" class="p-1.5 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>`}
       </td></tr>`;
   }).join('');
-  $('auth-log').innerHTML = AUTH.log.length ? AUTH.log.slice(0, 60).map(l => `
+  $('auth-log').innerHTML = log.length ? log.map(l => `
     <div class="px-5 py-2.5 flex items-center justify-between gap-3">
-      <div><span class="font-semibold">@${esc(l.username)}</span> <span class="${l.event.startsWith('Échec') || l.event.includes('refusée') ? 'text-rose-600' : 'text-slate-500'}">${esc(l.event)}</span></div>
+      <div><span class="font-semibold">@${esc(l.username)}</span> <span class="text-slate-500">${esc(l.event)}</span></div>
       <span class="text-xs text-slate-400 whitespace-nowrap">${new Date(l.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
     </div>`).join('') : `<div class="p-5 text-center text-xs text-slate-400">Aucun événement.</div>`;
 }
 function openUserModal(id) {
-  const u = id ? AUTH.users.find(x => x.id === id) : null;
+  const u = id ? USERS.find(x => x.id === id) : null;
   $('user-modal-title').textContent = u ? `Modifier @${u.username}` : 'Nouvel utilisateur';
   $('u-id').value = u ? u.id : ''; $('u-name').value = u ? u.name : ''; $('u-username').value = u ? u.username : '';
   $('u-role').value = u ? u.role : 'vendeur'; $('u-active').checked = u ? u.active : true; $('u-pwd').value = '';
@@ -1424,50 +1639,51 @@ function openUserModal(id) {
 async function saveUser(e) {
   e.preventDefault();
   if (currentUser.role !== 'admin') return;
-  const id = $('u-id').value, username = $('u-username').value.trim().toLowerCase(), pwd = $('u-pwd').value;
-  const clash = findUser(username);
-  if (clash && clash.id !== id) return showAuthError('user-modal-error', 'Cet identifiant est déjà utilisé.');
+  const id = $('u-id').value, pwd = $('u-pwd').value;
+  const args = { p_username: $('u-username').value.trim().toLowerCase(), p_name: $('u-name').value.trim(), p_role: $('u-role').value };
   if ((!id || pwd) && pwd.length < 6) return showAuthError('user-modal-error', 'Mot de passe trop court (6 caractères minimum).');
-  let u = id ? AUTH.users.find(x => x.id === id) : null;
-  const role = $('u-role').value, active = $('u-active').checked;
-  if (u && u.role === 'admin' && u.active && (role !== 'admin' || !active) && activeAdmins().length <= 1) return showAuthError('user-modal-error', 'Il faut garder au moins un administrateur actif.');
-  const isNew = !u;
-  if (isNew) { u = { id: uid(), createdAt: new Date().toISOString(), lastLogin: null }; }
-  const oldUsername = u.username;
-  Object.assign(u, { name: $('u-name').value.trim(), username, role, active });
-  if (pwd) { await setPassword(u, pwd); u.token = null; }
-  if (!active) u.token = null;
-  if (isNew) AUTH.users.push(u);
-  if (oldUsername && oldUsername !== username) { DB.orders.forEach(o => { if (o.createdBy === oldUsername) o.createdBy = username; }); save(); }
-  logEvent(currentUser.username, isNew ? `A créé @${username} (${ROLES[role]})` : `A modifié @${username}${pwd ? ' (mot de passe réinitialisé)' : ''}`);
-  if (u.id === currentUser.id) enterApp(u);
-  closeModal('user-modal'); renderUsers(); toast(isNew ? 'Utilisateur créé !' : 'Utilisateur mis à jour !');
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  const { error } = id
+    ? await sb.rpc('dv_update_user', { p_id: id, ...args, p_active: $('u-active').checked, p_password: pwd || null })
+    : await sb.rpc('dv_create_user', { ...args, p_password: pwd });
+  if (btn) btn.disabled = false;
+  if (error) return showAuthError('user-modal-error', errText(error));
+  if (id === currentUser.id) { const { data } = await sb.from('profiles').select('*').eq('id', id).single(); if (data) enterApp(data); }
+  closeModal('user-modal'); renderUsers(); toast(id ? 'Utilisateur mis à jour !' : 'Utilisateur créé !');
 }
-function toggleUserActive(id) {
-  const u = AUTH.users.find(x => x.id === id); if (!u || u.id === currentUser.id) return;
-  if (u.active && u.role === 'admin' && activeAdmins().length <= 1) return toast('Il faut garder au moins un administrateur actif');
-  u.active = !u.active; if (!u.active) u.token = null;
-  logEvent(currentUser.username, `${u.active ? 'A réactivé' : 'A désactivé'} @${u.username}`);
-  renderUsers(); toast(u.active ? 'Compte réactivé' : 'Compte désactivé');
+async function toggleUserActive(id) {
+  const u = USERS.find(x => x.id === id); if (!u || u.id === currentUser.id) return;
+  const { error } = await sb.rpc('dv_update_user', { p_id: id, p_username: u.username, p_name: u.name, p_role: u.role, p_active: !u.active, p_password: null });
+  if (error) return toast(errText(error));
+  renderUsers(); toast(u.active ? 'Compte désactivé' : 'Compte réactivé');
 }
 function askDeleteUser(id) {
-  const u = AUTH.users.find(x => x.id === id); if (!u || u.id === currentUser.id) return;
-  if (u.role === 'admin' && u.active && activeAdmins().length <= 1) return toast('Il faut garder au moins un administrateur actif');
+  const u = USERS.find(x => x.id === id); if (!u || u.id === currentUser.id) return;
   $('confirm-title').textContent = `Supprimer @${u.username} ?`;
   $('confirm-desc').textContent = 'Le compte sera supprimé définitivement. Ses commandes sont conservées. Pour bloquer temporairement, préférez « Désactiver ».';
   const btn = $('confirm-action-btn'); btn.textContent = 'Supprimer';
-  btn.onclick = () => { AUTH.users = AUTH.users.filter(x => x.id !== id); logEvent(currentUser.username, `A supprimé @${u.username}`); closeModal('confirm-modal'); renderUsers(); toast('Utilisateur supprimé'); };
+  btn.onclick = async () => {
+    const { error } = await sb.rpc('dv_delete_user', { p_id: id });
+    closeModal('confirm-modal');
+    if (error) return toast(errText(error));
+    renderUsers(); toast('Utilisateur supprimé');
+  };
   openModal('confirm-modal');
 }
-function clearAuthLog() { AUTH.log = []; logEvent(currentUser.username, 'Journal vidé'); renderUsers(); }
+async function clearAuthLog() {
+  const { error } = await sb.from('auth_log').delete().gt('id', 0);
+  if (error) return toast(errText(error));
+  logEvent('Journal vidé'); setTimeout(renderUsers, 300);
+}
 function openAccountModal() { ['acc-old', 'acc-new', 'acc-new2'].forEach(k => $(k).value = ''); showAuthError('account-error', ''); openModal('account-modal'); $('acc-old').focus(); }
 async function changeOwnPassword(e) {
   e.preventDefault();
-  const u = currentUser;
-  if (u.hash !== await hashPassword($('acc-old').value, u.salt)) return showAuthError('account-error', 'Mot de passe actuel incorrect.');
   if ($('acc-new').value !== $('acc-new2').value) return showAuthError('account-error', 'Les deux nouveaux mots de passe ne correspondent pas.');
-  await setPassword(u, $('acc-new').value); saveAuth();
-  logEvent(u.username, 'Mot de passe changé');
+  const check = await sb.auth.signInWithPassword({ email: toEmail(currentUser.username), password: $('acc-old').value });
+  if (check.error) return showAuthError('account-error', 'Mot de passe actuel incorrect.');
+  const { error } = await sb.auth.updateUser({ password: $('acc-new').value });
+  if (error) return showAuthError('account-error', errText(error));
+  logEvent('Mot de passe changé');
   closeModal('account-modal'); toast('Mot de passe mis à jour !');
 }
 
