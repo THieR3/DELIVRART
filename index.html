@@ -444,7 +444,7 @@ tailwind.config = { theme: { extend: {
     <div class="p-6 space-y-3">
       <input type="hidden" id="u-id">
       <div><label class="lbl">Nom complet *</label><input id="u-name" required class="inp" placeholder="Ex: Fatoumata Diarra"></div>
-      <div><label class="lbl">Identifiant de connexion *</label><input id="u-username" required class="inp lowercase" placeholder="Ex: fatou" autocomplete="off" pattern="[a-zA-Z0-9._\-]{3,30}" title="3 à 30 caractères : lettres, chiffres, point, tiret"></div>
+      <div><label class="lbl">Identifiant de connexion *</label><input id="u-username" required class="inp lowercase" placeholder="Ex: fatou ou fatou@gmail.com" autocomplete="off" pattern="([a-zA-Z0-9._+\-]{3,64}|[a-zA-Z0-9._+\-]{1,64}@[a-zA-Z0-9\-]+(\.[a-zA-Z0-9\-]+)+)" title="Un nom (lettres, chiffres, point, tiret) ou une adresse email"></div>
       <div><label class="lbl">Rôle *</label><select id="u-role" class="inp"><option value="vendeur">Vendeur</option><option value="gerant">Gérant</option><option value="admin">Administrateur</option></select></div>
       <div><label class="lbl" id="u-pwd-label">Mot de passe *</label><input id="u-pwd" type="password" class="inp" autocomplete="new-password" placeholder="6 caractères minimum"></div>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="u-active" class="w-4 h-4 accent-pink-500" checked> Compte actif</label>
@@ -487,7 +487,7 @@ tailwind.config = { theme: { extend: {
     <!-- Connexion -->
     <form id="login-form" onsubmit="doLogin(event)" class="hidden bg-white rounded-2xl p-6 shadow-2xl space-y-4">
       <h2 class="font-extrabold text-lg">Connexion</h2>
-      <div><label class="lbl">Identifiant</label><input id="login-user" required class="inp lowercase" autocomplete="username" autocapitalize="none"></div>
+      <div><label class="lbl">Identifiant ou email</label><input id="login-user" required class="inp lowercase" autocomplete="username" autocapitalize="none"></div>
       <div><label class="lbl">Mot de passe</label>
         <div class="relative"><input id="login-pwd" type="password" required class="inp pr-11" autocomplete="current-password">
           <button type="button" onclick="togglePwd('login-pwd',this)" class="absolute right-0 inset-y-0 px-3.5 text-slate-400"><i class="fa-solid fa-eye"></i></button></div>
@@ -1482,7 +1482,7 @@ const EMAIL_DOMAIN = 'delivrart.local'; // doit correspondre à dv_email() dans 
 
 const ROLES = { admin: 'Administrateur', gerant: 'Gérant', vendeur: 'Vendeur' };
 const ROLE_BADGE = { admin: 'bg-slate-900 text-dvCyan', gerant: 'bg-cyan-100 text-cyan-800', vendeur: 'bg-rose-100 text-rose-700' };
-const toEmail = u => String(u).trim().toLowerCase() + '@' + EMAIL_DOMAIN;
+const toEmail = u => { const v = String(u).trim().toLowerCase(); return v.includes('@') ? v : v + '@' + EMAIL_DOMAIN; };
 // « Rester connecté » : session gardée dans localStorage, sinon seulement pour l'onglet
 const authStorage = {
   store: () => localStorage.getItem('dv_remember') === '0' ? sessionStorage : localStorage,

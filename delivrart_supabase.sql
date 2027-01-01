@@ -65,7 +65,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.dv_email(p_username text) returns text
-language sql immutable as $$ select lower(trim(p_username)) || '@delivrart.local' $$;
+language sql immutable as $$
+  -- Un identifiant peut être un simple nom (« fatou ») ou directement une adresse email
+  select case when position('@' in p_username) > 0 then lower(trim(p_username))
+              else lower(trim(p_username)) || '@delivrart.local' end
+$$;
 
 create or replace function public.dv_next_num() returns text
 language plpgsql security definer set search_path = public as $$
@@ -104,8 +108,8 @@ end $$;
 create or replace function public._dv_check_user(p_username text, p_name text, p_role text, p_exclude uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if lower(trim(p_username)) !~ '^[a-z0-9._-]{3,30}$' then
-    raise exception 'Identifiant invalide (3 à 30 caractères : lettres, chiffres, point, tiret)';
+  if lower(trim(p_username)) !~ '^([a-z0-9._+-]{3,64}|[a-z0-9._+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+)$' then
+    raise exception 'Identifiant invalide : un nom (lettres, chiffres, point, tiret) ou une adresse email';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Le nom est obligatoire'; end if;
   if p_role not in ('admin', 'gerant', 'vendeur') then raise exception 'Rôle invalide'; end if;
@@ -292,7 +296,9 @@ create policy dv_products_delete on storage.objects for delete to authenticated
 -- DERNIÈRE ÉTAPE (une seule fois) : créer VOTRE compte administrateur.
 -- Dans une NOUVELLE requête du SQL Editor, remplacez les 3 valeurs puis "Run" :
 --
---   select public.dv_bootstrap_admin('admin', 'Votre Nom', 'VotreMotDePasse');
+--   select public.dv_bootstrap_admin('votre.email@gmail.com', 'Votre Nom', 'VotreMotDePasse');
+--
+-- 1er champ = identifiant de connexion (un nom simple ou votre email), 2e = votre nom affiché.
 --
 -- Votre mot de passe reste chez vous : ne l'envoyez à personne.
 -- Ensuite, tous les autres comptes se créent depuis la page Utilisateurs de Delivrart.
